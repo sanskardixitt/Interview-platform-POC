@@ -1,0 +1,78 @@
+{
+  "name": "default",
+  "version": "v1",
+  "dimensions": [
+    {
+      "key": "conceptual_understanding",
+      "label": "Conceptual Understanding",
+      "weight": 35,
+      "description": "Understanding of the concepts relevant to the question.",
+      "scale_anchors": {
+        "1": "Absent or incorrect understanding.",
+        "2": "Very limited understanding.",
+        "3": "Partial understanding.",
+        "4": "Good understanding.",
+        "5": "Thorough and accurate understanding."
+      },
+      "category_guidance": {
+        "Technical": "Judge conceptual correctness and depth.",
+        "Behavioral": "Judge understanding of the principles behind the described behavior.",
+        "Situational": "Judge understanding of the situation and relevant principles."
+      }
+    },
+    {
+      "key": "technical_accuracy",
+      "label": "Technical Accuracy",
+      "weight": 30,
+      "description": "Factual consistency and plausibility.",
+      "scale_anchors": {
+        "1": "Absent or incorrect understanding.",
+        "2": "Very limited understanding.",
+        "3": "Partial understanding.",
+        "4": "Good understanding.",
+        "5": "Thorough and accurate understanding."
+      },
+      "category_guidance": {
+        "Technical": "Judge factual and technical correctness.",
+        "Behavioral": "Judge factual consistency and plausibility without contradictions or invented specifics.",
+        "Situational": "Judge factual consistency and plausibility of the proposed approach."
+      }
+    },
+    {
+      "key": "practical_application",
+      "label": "Practical Application",
+      "weight": 25,
+      "description": "Ability to apply knowledge in practice.",
+      "scale_anchors": {
+        "1": "Absent or incorrect understanding.",
+        "2": "Very limited understanding.",
+        "3": "Partial understanding.",
+        "4": "Good understanding.",
+        "5": "Thorough and accurate understanding."
+      },
+      "category_guidance": {
+        "Technical": "Judge the soundness of a practical implementation or action.",
+        "Behavioral": "Judge whether the answer gives a concrete real example with specific actions and results (STAR).",
+        "Situational": "Judge whether the plan is realistic and sound, with trade-offs."
+      }
+    },
+    {
+      "key": "communication",
+      "label": "Communication",
+      "weight": 10,
+      "description": "Clarity and organization of the answer.",
+      "scale_anchors": {
+        "1": "Absent or incorrect understanding.",
+        "2": "Very limited understanding.",
+        "3": "Partial understanding.",
+        "4": "Good understanding.",
+        "5": "Thorough and accurate understanding."
+      },
+      "category_guidance": {
+        "Technical": "Judge clarity and organization without penalizing typing errors.",
+        "Behavioral": "Judge whether the example is clear and structured.",
+        "Situational": "Judge whether the reasoning and plan are clear."
+      }
+    }
+  ]
+}

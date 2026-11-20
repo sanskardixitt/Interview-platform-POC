@@ -1,0 +1,37 @@
+[
+  {
+    "text": "How would you design database indexing for a high-read table?",
+    "category": "Technical",
+    "difficulty": "Medium",
+    "relevant_skill": "Database indexing",
+    "expected_answer_topics": ["Index trade-offs", "Query plans"]
+  },
+  {
+    "text": "Tell me about a time you resolved a disagreement in a project.",
+    "category": "Behavioral",
+    "difficulty": "Medium",
+    "relevant_skill": "Collaboration",
+    "expected_answer_topics": ["Specific action", "Result"]
+  },
+  {
+    "text": "Describe a situation where you disagreed with a deadline.",
+    "category": "Behavioral",
+    "difficulty": "Hard",
+    "relevant_skill": "Communication",
+    "expected_answer_topics": ["Context", "Resolution"]
+  },
+  {
+    "text": "A production API becomes slow during a traffic spike. What would you do?",
+    "category": "Situational",
+    "difficulty": "Hard",
+    "relevant_skill": "Incident response",
+    "expected_answer_topics": ["Mitigation", "Trade-offs"]
+  },
+  {
+    "text": "How would you introduce an ambiguous service migration without downtime?",
+    "category": "Situational",
+    "difficulty": "Hard",
+    "relevant_skill": "System design",
+    "expected_answer_topics": ["Rollout", "Fallback"]
+  }
+]
