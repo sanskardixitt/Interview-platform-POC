@@ -1,0 +1,67 @@
+{
+  "family_id": "p99-latency-spike",
+  "version": 1,
+  "status": "approved",
+  "competency": "production_debugging",
+  "secondary_competencies": ["communication"],
+  "level": "senior",
+  "difficulty": 3,
+  "mode": "text",
+  "minutes": 12,
+  "tags": ["observability", "latency", "on-call", "incident", "postgresql", "redis", "debugging"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "Checkout API",
+      "prompt": "You are on call. At 8 p.m. the p99 latency of our checkout API jumps from 300 ms to 4 seconds, while p50 is almost unchanged and the error rate looks normal. Walk me through what you do, from the first minute onwards."
+    },
+    {
+      "variant_id": "b",
+      "label": "Wallet balance API",
+      "prompt": "You are on call. Soon after salary-day traffic starts, the p99 latency of our wallet balance API climbs from 150 ms to 3 seconds while p50 barely moves. Walk me through what you do, from the first minute onwards."
+    }
+  ],
+  "signals": [
+    {
+      "id": "mitigate_first",
+      "kind": "core",
+      "description": "Checks customer impact and limits it (undo the last change, shed or shift load, scale out, switch off a feature) before the root cause is fully known.",
+      "probe": "Ten minutes in, you still don't know the cause, but customers are abandoning checkout. What do you do right now?",
+      "challenge": "What would make you undo the last change straight away rather than wait for more data?",
+      "leak_terms": ["rollback", "roll back", "mitigate", "mitigation", "feature flag"]
+    },
+    {
+      "id": "what_changed",
+      "kind": "core",
+      "description": "Builds a timeline and looks for what changed: deploys, config, traffic mix, a dependency, a scheduled job or data growth.",
+      "probe": "What is the first thing you would look at to explain why this started at 8 p.m. and not at 7?",
+      "challenge": "Nothing was deployed today. Where else would you look for something that changed?",
+      "leak_terms": ["deploy", "recent change", "change log", "changelog"]
+    },
+    {
+      "id": "tail_latency_reasoning",
+      "kind": "core",
+      "description": "Reasons that a rising p99 with a flat p50 means a subset of requests is slow (one host, one endpoint or merchant, lock waits, pool exhaustion, a slow dependency) and splits the metrics to find what they share.",
+      "probe": "Most requests are still fast and only some are slow. How do you find out what the slow ones have in common?",
+      "challenge": "Give me two specific causes that would slow down only 1% of requests, and how you would tell them apart.",
+      "leak_terms": ["tracing", "trace", "breakdown", "subset", "per-host", "per host", "group by"]
+    },
+    {
+      "id": "evidence_from_observability",
+      "kind": "supporting",
+      "description": "Confirms or rules out a hypothesis with concrete evidence: traces, slow query statistics, connection pool and host metrics.",
+      "probe": "You suspect the database. What exactly would you look at to confirm or rule that out?",
+      "challenge": "What evidence would convince you the database is not the problem?",
+      "leak_terms": ["pg_stat_statements", "slow query log", "explain analyze"]
+    },
+    {
+      "id": "blind_restart",
+      "kind": "red_flag",
+      "description": "Restarts services or adds capacity without a hypothesis and without checking impact or recent changes, then treats the incident as solved.",
+      "probe": "",
+      "challenge": "Suppose the restart makes the latency go away for 20 minutes and then it comes back. What did you learn, and what now?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "Once it is fixed, what would you change so that this either cannot happen again or pages someone before customers notice?"
+}

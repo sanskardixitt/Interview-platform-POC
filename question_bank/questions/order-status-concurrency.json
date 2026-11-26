@@ -1,0 +1,67 @@
+{
+  "family_id": "order-status-concurrency",
+  "version": 1,
+  "status": "approved",
+  "competency": "backend_engineering",
+  "secondary_competencies": ["communication"],
+  "level": "mid",
+  "difficulty": 3,
+  "mode": "text",
+  "minutes": 12,
+  "tags": ["concurrency", "postgresql", "sql", "transactions", "api", "state machine"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "Cancel versus accept",
+      "prompt": "A customer taps 'Cancel' on a food order at the same moment the restaurant taps 'Accept'. Both requests hit our order service and update the same row in PostgreSQL. Describe how you would implement the status update so the order ends up in exactly one valid state."
+    },
+    {
+      "variant_id": "b",
+      "label": "Refund versus settlement",
+      "prompt": "Our payments service receives a 'refund requested' call for a payment at the same moment the nightly job marks it 'settled'. Both update the same row in PostgreSQL. Describe how you would implement the status update so the payment ends up in exactly one valid state."
+    }
+  ],
+  "signals": [
+    {
+      "id": "spots_lost_update",
+      "kind": "core",
+      "description": "Sees the read-then-write problem: both requests read the old status, both decide they are allowed, and both writes succeed.",
+      "probe": "Walk me through what each request reads and writes, step by step, if they arrive one millisecond apart.",
+      "challenge": "In your current design, could both requests report success to their callers? How?",
+      "leak_terms": ["lost update", "race condition", "concurrent"]
+    },
+    {
+      "id": "atomic_conditional_update",
+      "kind": "core",
+      "description": "Makes the check and the write one atomic step (UPDATE ... WHERE status = expected and checking rows affected, SELECT ... FOR UPDATE, or a version column).",
+      "probe": "How does your code guarantee that only one of the two status changes wins?",
+      "challenge": "What does the losing request return to its caller, and what does the app show the user?",
+      "leak_terms": ["for update", "row lock", "optimistic lock", "version column", "compare-and-set", "where status"]
+    },
+    {
+      "id": "allowed_transitions",
+      "kind": "supporting",
+      "description": "Defines the allowed status transitions in one place and rejects anything else.",
+      "probe": "Can an order go from 'delivered' back to 'accepted' in your code? What stops it?",
+      "challenge": "Where do the allowed transitions live, and how would someone safely add a new status?",
+      "leak_terms": ["state machine", "transition table"]
+    },
+    {
+      "id": "side_effects_after_commit",
+      "kind": "supporting",
+      "description": "Triggers side effects (refund, notifying the restaurant or finance) only for the request that won, after its update commits.",
+      "probe": "Cancelling triggers a refund and accepting notifies the kitchen. When do those happen relative to your update?",
+      "challenge": "What if the update commits but the refund call then fails?",
+      "leak_terms": ["after commit", "outbox"]
+    },
+    {
+      "id": "app_memory_check_only",
+      "kind": "red_flag",
+      "description": "Relies on an if-check in application code or an in-process lock with no database-level protection, while the service runs on several instances.",
+      "probe": "",
+      "challenge": "We run 12 instances of this service behind a load balancer. Does your check still hold?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "A delivery partner can now also change the order's status from their app. How would you test this logic so you trust it?"
+}

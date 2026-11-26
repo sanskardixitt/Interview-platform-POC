@@ -1,0 +1,67 @@
+{
+  "family_id": "transactional-outbox",
+  "version": 1,
+  "status": "approved",
+  "competency": "backend_engineering",
+  "secondary_competencies": ["system_design_tradeoffs"],
+  "level": "senior",
+  "difficulty": 4,
+  "mode": "text",
+  "minutes": 15,
+  "tags": ["events", "kafka", "postgresql", "transactions", "messaging", "reliability", "microservices"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "Payment events",
+      "prompt": "When a payment succeeds, our payments service updates its PostgreSQL database and must publish a PaymentSucceeded event to Kafka so that rewards, notifications and analytics can react. Describe how you would implement this so the database and the event stream never disagree."
+    },
+    {
+      "variant_id": "b",
+      "label": "Loan disbursal events",
+      "prompt": "When a loan is disbursed, our lending service writes the disbursal to PostgreSQL and must publish a LoanDisbursed event to Kafka for the collections and accounting services. Describe how you would implement this so no disbursal is ever missing from the event stream."
+    }
+  ],
+  "signals": [
+    {
+      "id": "dual_write_failure",
+      "kind": "core",
+      "description": "Recognises that writing to the database and then to Kafka (or the reverse) can fail halfway, and that neither order is safe on its own.",
+      "probe": "Your service commits the payment row, then the process crashes before it reaches Kafka. What do the downstream services see?",
+      "challenge": "And if you publish first and the database commit then fails? Which of the two failures is worse here, and why?",
+      "leak_terms": ["dual write", "dual-write", "two writes"]
+    },
+    {
+      "id": "outbox_same_transaction",
+      "kind": "core",
+      "description": "Records the event in an outbox table inside the same database transaction as the business change, and has a relay or change-data-capture process publish it afterwards.",
+      "probe": "How could you guarantee that the event is recorded if, and only if, the payment row is committed?",
+      "challenge": "Walk me through what your publishing process does after it crashes halfway through a batch.",
+      "leak_terms": ["outbox", "same transaction", "debezium", "change data capture", "cdc"]
+    },
+    {
+      "id": "duplicate_tolerant_consumers",
+      "kind": "core",
+      "description": "Accepts that publishing is at-least-once and makes consumers skip repeats by event id, rather than assuming exactly-once delivery.",
+      "probe": "The publisher sends an event, crashes before marking it sent, and sends it again after restarting. What happens in the rewards service?",
+      "challenge": "Who is responsible for handling that repeat, and exactly how?",
+      "leak_terms": ["idempotent", "idempotency", "at-least-once", "at least once", "dedupe", "deduplicate"]
+    },
+    {
+      "id": "per_key_ordering",
+      "kind": "supporting",
+      "description": "Keeps events for the same payment or account in order (partition key, ordered relay per key) while still publishing in parallel.",
+      "probe": "Could a refund event for a payment reach consumers before that payment's success event in your design, and does it matter?",
+      "challenge": "How do you keep events for the same payment in order while still publishing in parallel?",
+      "leak_terms": ["partition key", "partitioning key"]
+    },
+    {
+      "id": "assumes_atomic_publish",
+      "kind": "red_flag",
+      "description": "Assumes that calling Kafka inside the database transaction makes both writes atomic, or relies only on retries to keep them consistent.",
+      "probe": "",
+      "challenge": "If the Kafka call succeeds but the database transaction then rolls back, what have the consumers already acted on?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "That event table now grows by 5 million rows a day. What does that do to your database, and how would you keep it healthy?"
+}

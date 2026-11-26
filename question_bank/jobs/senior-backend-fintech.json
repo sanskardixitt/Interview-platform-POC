@@ -1,0 +1,42 @@
+{
+  "job_id": "senior-backend-fintech",
+  "title": "Senior Backend Engineer, Payments",
+  "level": "senior",
+  "jd_file": "sample_data/jd_senior_backend_fintech.md",
+  "max_followups_per_question": 3,
+  "competencies": [
+    {
+      "competency": "system_design_tradeoffs",
+      "weight": 35,
+      "must_have": true,
+      "tested_through": "bank",
+      "max_minutes": 15,
+      "difficulty": [3, 4]
+    },
+    {
+      "competency": "backend_engineering",
+      "weight": 30,
+      "must_have": true,
+      "tested_through": "bank",
+      "max_minutes": 15,
+      "difficulty": [3, 4]
+    },
+    {
+      "competency": "ownership_impact",
+      "weight": 20,
+      "must_have": false,
+      "tested_through": "resume_template",
+      "resume_template": "metric-improvement",
+      "max_minutes": 10,
+      "difficulty": [2, 4]
+    },
+    {
+      "competency": "communication",
+      "weight": 15,
+      "must_have": false,
+      "tested_through": "observed",
+      "max_minutes": 0,
+      "difficulty": [1, 4]
+    }
+  ]
+}

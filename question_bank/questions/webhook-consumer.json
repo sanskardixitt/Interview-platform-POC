@@ -1,0 +1,67 @@
+{
+  "family_id": "webhook-consumer",
+  "version": 1,
+  "status": "approved",
+  "competency": "backend_engineering",
+  "secondary_competencies": ["communication"],
+  "level": "senior",
+  "difficulty": 3,
+  "mode": "text",
+  "minutes": 12,
+  "tags": ["payments", "webhooks", "api", "fastapi", "python", "queues", "reliability"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "Payment status webhooks",
+      "prompt": "Our payment provider calls our API with a webhook every time a payment's status changes. Describe how you would implement the endpoint that receives these webhooks and updates our orders."
+    },
+    {
+      "variant_id": "b",
+      "label": "Refund status webhooks",
+      "prompt": "Our payment provider calls our API with a webhook every time a refund's status changes. Describe how you would implement the endpoint that receives these webhooks and updates the customer's refund record."
+    }
+  ],
+  "signals": [
+    {
+      "id": "verify_authenticity",
+      "kind": "core",
+      "description": "Verifies the webhook is genuinely from the provider (signature/HMAC check with a shared secret) before trusting the payload.",
+      "probe": "Anyone on the internet can call that endpoint. How do you know a request really came from the provider?",
+      "challenge": "How exactly would you check the request, and what do you do when that check fails?",
+      "leak_terms": ["hmac", "signature"]
+    },
+    {
+      "id": "dedupe_events",
+      "kind": "core",
+      "description": "Handles duplicate deliveries safely, e.g. storing the provider's event id with a unique constraint and skipping repeats.",
+      "probe": "Providers usually deliver the same webhook more than once. What happens in your code when the same event arrives twice?",
+      "challenge": "Where is the duplicate check stored, and what happens if both copies arrive at the same moment?",
+      "leak_terms": ["idempotency", "idempotent", "event id", "dedupe", "deduplicate"]
+    },
+    {
+      "id": "ack_fast_process_async",
+      "kind": "core",
+      "description": "Returns a 2xx quickly and moves slow work to a queue or background worker, so provider timeouts and retries are avoided.",
+      "probe": "Updating the order also sends an email and calls our inventory service, which is sometimes slow. How does that affect your endpoint?",
+      "challenge": "What does the provider see if your handler takes 20 seconds, and how would you change the design for that?",
+      "leak_terms": ["queue", "background job", "asynchronously", "async worker"]
+    },
+    {
+      "id": "out_of_order_events",
+      "kind": "supporting",
+      "description": "Handles events arriving out of order, e.g. ignoring a 'pending' that arrives after 'succeeded' using timestamps or a state machine.",
+      "probe": "A 'payment succeeded' event arrives, and a minute later an older 'payment pending' event for the same payment arrives. What does your code do?",
+      "challenge": "How does your code decide which status update wins?",
+      "leak_terms": ["state machine", "out of order", "out-of-order"]
+    },
+    {
+      "id": "trusts_payload_blindly",
+      "kind": "red_flag",
+      "description": "Marks orders as paid purely from the webhook body with no authenticity check and no re-fetch from the provider.",
+      "probe": "",
+      "challenge": "If someone sends a fake 'payment succeeded' webhook for an unpaid order, what does your system do?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "The provider is down for an hour and then replays every webhook it missed. What happens to your system, and what would you monitor?"
+}

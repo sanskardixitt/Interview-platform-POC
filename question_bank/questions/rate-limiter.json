@@ -1,0 +1,39 @@
+{
+  "family_id": "rate-limiter",
+  "version": 1,
+  "status": "retired",
+  "retired_reason": "Leaked: full question and model answer found on a public interview-prep site.",
+  "competency": "system_design_tradeoffs",
+  "secondary_competencies": [],
+  "level": "senior",
+  "difficulty": 3,
+  "mode": "text",
+  "minutes": 15,
+  "tags": ["api", "redis", "rate limiting", "payments"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "API rate limiter",
+      "prompt": "Design a rate limiter for a public payments API used by thousands of merchants."
+    }
+  ],
+  "signals": [
+    {
+      "id": "algorithm_choice",
+      "kind": "core",
+      "description": "Compares at least two algorithms (token bucket, sliding window) and picks one for a stated reason.",
+      "probe": "Which algorithm would you use, and why that one?",
+      "challenge": "What does your choice do badly?",
+      "leak_terms": ["token bucket", "sliding window"]
+    },
+    {
+      "id": "distributed_state",
+      "kind": "core",
+      "description": "Explains where counters live when the API runs on many servers.",
+      "probe": "The API runs on 40 servers. Where do the counters live?",
+      "challenge": "What happens to rate limiting if that store is unavailable?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "Large merchants want higher limits than small ones. How does your design change?"
+}

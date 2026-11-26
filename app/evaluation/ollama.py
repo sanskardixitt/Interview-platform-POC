@@ -14,6 +14,7 @@ from app.config import (
     OLLAMA_BASE_URL,
     OLLAMA_MODEL,
 )
+from app.llm_client import post_generate
 from app.evaluation.schemas import ANSWER_COMPLETENESS_VALUES, ModelEvaluation
 from app.llm_service import (
     InvalidModelResponse,
@@ -45,8 +46,7 @@ def call_evaluation(prompt: str) -> tuple[ModelEvaluation, dict[str, Any], int]:
         done_reason: str | None = None
         parsed: Any = None
         try:
-            response = requests.post(
-                f"{OLLAMA_BASE_URL}/api/generate",
+            response = post_generate(
                 json={
                     "model": OLLAMA_MODEL,
                     "prompt": retry_prompt,

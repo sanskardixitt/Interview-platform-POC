@@ -180,10 +180,159 @@ deployment.
 | `GET` | `/api/evaluations/{evaluation_id}` | Retrieve a saved evaluation report. |
 | `GET` | `/api/interviews/{interview_id}/evaluations` | Retrieve the latest evaluations for an interview. |
 
+See the v2 section below for the follow-up interview API.
+
 Use `/docs` for request and response schemas. A database save failure during
 generation returns HTTP 503 with a user-safe message. Evaluation requires saved
 interview and question IDs, so it is unavailable when the database is not
 configured or reachable.
+
+## Signal-driven follow-up interviews (v2)
+
+A text interview where **code decides every follow-up and the LLM only phrases it**,
+following the question-bank design: competency → rubric → signals → question.
+Open <http://127.0.0.1:8000/app/> (the old `/interview` URL redirects there).
+
+### Web UI (`web/`)
+
+React + TypeScript + Tailwind with [shadcn/ui](https://ui.shadcn.com) components
+(vendored source in `web/src/components/ui`), Framer Motion for animation and one
+Aceternity-style text-generate effect for new questions. Built inside Docker
+(multi-stage `Dockerfile`), served by FastAPI under `/app`.
+
+| Screen | URL | For |
+| --- | --- | --- |
+| Console | `/app/` | Recruiter: create an interview, copy the candidate link, see recent interviews. |
+| Exam | `/app/exam/{session_id}` | Candidate: welcome screen, one prompt at a time, follow-ups, completion. |
+| Review | `/app/review/{session_id}` | Recruiter: live transcript, why each follow-up was asked, signal evidence. |
+
+The exam screen calls only `GET/POST /api/v2/exam/...`, which never return
+signals, quotes, decision reasons or follow-up types, so the candidate cannot
+see what is being evaluated. Details handled in the exam: per-turn draft
+autosave (survives refresh), resume mid-question, clock-skew-safe timer with a
+suggested (not enforced) time, short-answer confirmation, Ctrl/Cmd+Enter,
+answers kept on any error, scroll to each new follow-up, mobile progress strip,
+light/dark theme without flash, reduced-motion support, and route-level code
+splitting (candidates download only the exam bundle).
+
+Frontend development (hot reload, proxies `/api` to the running app):
+
+```powershell
+cd web
+npm ci
+npm run dev   # http://127.0.0.1:5173/app/
+```
+
+On machines where Smart App Control blocks Node's native binaries, run the same
+commands in a `node:22-alpine` container, or just rebuild the app image.
+
+### How one answer is processed
+
+```
+answer ─► detect signals (LLM) ─► verify every quote in code ─► merge state
+       ─► policy decides (code) ─► phrase follow-up (LLM, guarded) ─► commit
+```
+
+| Step | Owner | Rule |
+| --- | --- | --- |
+| Detect | LLM | For each signal of the question: `present`, `partial` or `absent`, with an exact quote. |
+| Verify | Code | A quote not found in the candidate's own words downgrades the signal to `absent` (no quote, no credit). Interviewer text never counts. |
+| Merge | Code | Status only moves up. Evidence that appears after a follow-up targeted it is marked `prompted`, which should cap the rubric level. |
+| Decide | Code | Missing core → **probe**; shallow core → **challenge**; red flag → **challenge**; missing/shallow supporting → probe/challenge; all covered → **extend** once; otherwise **end**. One follow-up per signal, fixed budget per question. |
+| Phrase | LLM | Rewords a reviewed template. Rejected (and the template used verbatim) if it names the expected answer (`leak_terms`), mentions protected attributes, runs too long or asks too many questions. |
+
+Each answer is one transaction. If a model call fails, nothing is saved and the
+same answer can be resubmitted.
+
+### Question generation and selection
+
+- **Question bank as files** in `question_bank/` (competencies with BARS 1-4
+  anchors, job profiles, question families with variants and signals, resume
+  templates), reviewed through pull requests. Everything is validated on load;
+  `tests/test_followup_bank.py` is the content CI.
+- **Planner**: per job competency, it filters (approved, level, time, difficulty,
+  not seen by this candidate), ranks (JD relevance minus overuse) and picks the
+  least-used variant. Every exclusion is recorded with its reason.
+- **Resume probes**: the LLM picks a claim (verified as an exact resume quote) and
+  words a question from a fixed template; the signals always come from the
+  template, so candidates stay comparable. On failure it falls back to the bank.
+- **Bank drafts (gap fill)**: `POST /api/v2/bank/drafts` drafts a full question
+  family from a brief and runs checks (near-duplicate, protected attributes,
+  leaking probes or prompt, signal mix). The result is always a `draft`; an SME
+  approves it by committing the file.
+
+### v2 API
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/v2/bank` | Competencies, jobs, questions and templates. |
+| `GET` | `/api/v2/samples` | Synthetic sample JD and resume. |
+| `POST` | `/api/v2/sessions` | Plan and start an interview (returns the blueprint). |
+| `GET` | `/api/v2/sessions` | Recent interviews (console list). |
+| `GET` | `/api/v2/sessions/{id}` | Transcript, signal states, decisions and versions. |
+| `POST` | `/api/v2/sessions/{id}/answers` | Submit an answer and get the next prompt (recruiter/debug view). |
+| `GET` | `/api/v2/exam/{id}` | Candidate-safe state: current prompt, thread, progress, timing. |
+| `POST` | `/api/v2/exam/{id}/answers` | Candidate answer; returns the candidate-safe state. |
+| `POST` | `/api/v2/resume-probes` | Preview a resume probe. |
+| `POST` | `/api/v2/bank/drafts` | Draft a new bank question for SME review. |
+
+Every session records the bank, planner, policy, prompt and model versions it ran with.
+
+### Simulated candidates
+
+```powershell
+docker compose exec -e RUN_LIVE=1 app python scripts/simulate_followups.py
+```
+
+Scripted personas (strong, average, weak, keyword stuffer, prompt injection)
+compare detected signals with expected labels and check the first follow-up
+decision. Detection accuracy is the number to watch: if detection is wrong, the
+policy is consistently wrong. Labels are author judgements on synthetic answers.
+
+### Out of scope for this POC
+
+Competency scoring from signal evidence (two judges, must-have gate), voice,
+statistical difficulty calibration, and an authoring UI. Signal states with
+quotes and `prompted` flags are stored so scoring can be added on top.
+
+## Question sets from a job description
+
+Upload a JD (`/app/sets/new`). The model plans 5-7 interview sections and suggests about 50 questions. A recruiter keeps at least 20, with every section covered, and edits the wording if needed. Code checks every step: JD quotes, protected attributes, duplicates, and signal rules. Each candidate's resume is then matched against the approved questions, and a strong fit needs a verified resume quote. The best fits become a text or voice interview on the same follow-up engine. Details: [docs/QUESTION_SETS.md](docs/QUESTION_SETS.md).
+
+## Voice interview and API inspector
+
+The voice-compare POC's STT/TTS adapters now drive a voice version of the interview at `/app/voice/{session_id}`. The interviewer speaks, the candidate answers out loud, checks the transcript and sends it. Follow-ups use the same engine.
+
+- **Vendor toggle:** pick the STT vendor (Deepgram, Sarvam, AssemblyAI, ElevenLabs Scribe, AWS) and TTS vendor (Sarvam, Smallest, ElevenLabs, Cartesia, Polly) mid-interview.
+- **Cost:** live STT, TTS and LLM spend against a per-interview budget.
+- **Inspector** (`INSPECTOR_ENABLED=true`, POC only): an ⓘ at every step shows the exact request, the response, and a server-side trace waterfall (vendor HTTP with keys redacted, LLM prompt and output, policy decision).
+
+The question bank also covers a full loop now: 20 question families, 6 competencies, and 3 jobs including `senior-backend-fintech-loop` and `backend-engineer-mid`.
+
+Details, the loopholes closed, and what is still open: [docs/VOICE_AND_INSPECTOR.md](docs/VOICE_AND_INSPECTOR.md).
+
+## Using Groq instead of Ollama
+
+Set these in `.env` (never commit it):
+
+```
+LLM_PROVIDER=groq
+GROQ_API_KEY=your-key
+GROQ_MODEL=openai/gpt-oss-120b
+```
+
+On Groq's free tier (8,000 tokens per minute), each interview answer uses two
+model calls, so expect roughly two answers per minute. Rate-limited calls wait
+and retry automatically.
+
+## Run with Docker
+
+```powershell
+docker compose up -d --build app
+docker compose exec app python -m pytest -q
+```
+
+The container reads `.env` at runtime and keeps the SQLite database in `./data`.
 
 ## Tests and benchmark
 

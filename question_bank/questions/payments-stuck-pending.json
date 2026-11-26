@@ -1,0 +1,67 @@
+{
+  "family_id": "payments-stuck-pending",
+  "version": 1,
+  "status": "approved",
+  "competency": "production_debugging",
+  "secondary_competencies": ["communication"],
+  "level": "senior",
+  "difficulty": 4,
+  "mode": "text",
+  "minutes": 12,
+  "tags": ["payments", "upi", "on-call", "incident", "reconciliation", "webhooks", "queues"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "UPI payments stuck",
+      "prompt": "You are on call. Support reports that since 2 p.m. about 8% of UPI payments are stuck in 'pending': customers say money has left their bank account, but merchants have not received confirmation. Walk me through how you handle it."
+    },
+    {
+      "variant_id": "b",
+      "label": "Refunds stuck",
+      "prompt": "You are on call. Since this morning around 5% of refunds are stuck in 'pending' on our side, though the payment provider's dashboard shows many of them as processed. Walk me through how you handle it."
+    }
+  ],
+  "signals": [
+    {
+      "id": "scope_the_problem",
+      "kind": "core",
+      "description": "Sizes and segments the problem before acting: how many, since when, how much money, and what the stuck ones share (bank, provider, merchant, app version).",
+      "probe": "Before you change anything, what do you want to know about the stuck payments?",
+      "challenge": "Suppose all of them went through one partner bank. What does that tell you, and what doesn't it tell you?",
+      "leak_terms": ["segment", "blast radius", "common factor"]
+    },
+    {
+      "id": "trace_one_payment",
+      "kind": "core",
+      "description": "Follows one stuck payment end to end (request sent, provider response, callback received, consumer processed) to find exactly where it stopped.",
+      "probe": "Pick one stuck payment. How do you find out exactly where its journey stopped?",
+      "challenge": "The provider says it sent the callback, but your service has no record of it. Where do you look next?",
+      "leak_terms": ["correlation id", "trace id", "request id"]
+    },
+    {
+      "id": "safe_resolution",
+      "kind": "core",
+      "description": "Moves stuck payments to their final state by confirming each one's status with the provider (status check or settlement file), in a way that cannot credit twice.",
+      "probe": "You now have 4,000 payments stuck. How do you move each of them to the right final state?",
+      "challenge": "How do you make sure that bulk fix never credits a merchant for a payment that actually failed, or credits one twice?",
+      "leak_terms": ["status enquiry", "status inquiry", "status check api", "reconcile", "reconciliation", "requery", "re-query"]
+    },
+    {
+      "id": "prevent_recurrence",
+      "kind": "supporting",
+      "description": "Adds an automatic sweeper for long-pending payments and an alert on how long and how many payments have been pending, so the next occurrence is caught before customers call.",
+      "probe": "After the incident, how would you make sure stuck payments are caught before customers call support?",
+      "challenge": "What threshold would page someone, and why that number?",
+      "leak_terms": ["pending age", "sweeper", "auto-reconcil"]
+    },
+    {
+      "id": "force_status_in_db",
+      "kind": "red_flag",
+      "description": "Proposes marking stuck payments as successful (or failed) in bulk directly in the database without confirming each final status with the provider.",
+      "probe": "",
+      "challenge": "If some of those payments had actually failed at the bank, what has your fix just done to the merchants and to our books?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "The same thing happens next month with a different bank. What would you want already in place so the on-call engineer resolves it in 15 minutes?"
+}

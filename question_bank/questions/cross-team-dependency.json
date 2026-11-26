@@ -1,0 +1,67 @@
+{
+  "family_id": "cross-team-dependency",
+  "version": 1,
+  "status": "approved",
+  "competency": "collaboration",
+  "secondary_competencies": ["ownership_impact"],
+  "level": "senior",
+  "difficulty": 3,
+  "mode": "text",
+  "minutes": 10,
+  "tags": ["cross-team", "dependencies", "stakeholders", "influence", "prioritization"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "Blocked on another team",
+      "prompt": "Tell me about a time your project was blocked on another team that had different priorities. How did you get it unblocked?"
+    },
+    {
+      "variant_id": "b",
+      "label": "Platform change not on the roadmap",
+      "prompt": "Tell me about a time you needed a change from a platform or infrastructure team to ship your feature, and it was not on their roadmap. What did you do?"
+    }
+  ],
+  "signals": [
+    {
+      "id": "understood_their_priorities",
+      "kind": "core",
+      "description": "Learned what the other team was optimising for and framed the request in terms of value to them or to the company.",
+      "probe": "Why wasn't your request a priority for them? What were they working on instead?",
+      "challenge": "How did you make the request worth their time, from their point of view?",
+      "leak_terms": []
+    },
+    {
+      "id": "lowered_their_cost",
+      "kind": "core",
+      "description": "Made it easier to say yes: narrowed the ask, wrote a clear spec, offered to build the change themselves, or found an interim workaround.",
+      "probe": "What did you offer or change to make it easier for them to say yes?",
+      "challenge": "Which option did you consider and reject, and why?",
+      "leak_terms": ["contribute", "pull request", "workaround", "build it ourselves"]
+    },
+    {
+      "id": "escalation_judgement",
+      "kind": "core",
+      "description": "Escalated at the right time, with facts and transparently (the other team knew), rather than never, too early or as blame.",
+      "probe": "Did it ever go above the two teams? When and how?",
+      "challenge": "How did you decide that was the right moment, and did the other team know beforehand?",
+      "leak_terms": ["escalate", "escalation"]
+    },
+    {
+      "id": "outcome_and_lesson",
+      "kind": "supporting",
+      "description": "States the concrete outcome (what shipped, how late) and what they now do earlier to surface dependencies.",
+      "probe": "What was the impact on your timeline in the end?",
+      "challenge": "What would you do earlier next time so a dependency like this does not block you?",
+      "leak_terms": []
+    },
+    {
+      "id": "blames_other_team",
+      "kind": "red_flag",
+      "description": "Describes the other team only as incompetent or obstructive, with no attempt to understand their situation.",
+      "probe": "",
+      "challenge": "What do you think that team would say about how your team handled the request?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "Next quarter three teams depend on yours and you can fully serve only one. How would you decide, and how would you tell the other two?"
+}

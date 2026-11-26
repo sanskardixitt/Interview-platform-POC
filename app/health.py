@@ -7,7 +7,7 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.config import DATABASE_URL, OLLAMA_BASE_URL
+from app.config import DATABASE_URL, LLM_PROVIDER, OLLAMA_BASE_URL
 from app.database import engine, is_sqlite_url
 from app.db_models import Base
 
@@ -69,6 +69,10 @@ def check_database() -> tuple[str, str]:
 
 
 def check_ollama() -> tuple[str, str]:
+    if LLM_PROVIDER == "groq":
+        from app.llm_client import check_groq
+
+        return check_groq()
     try:
         response = requests.get(f"{OLLAMA_BASE_URL}/api/tags", timeout=5)
         response.raise_for_status()

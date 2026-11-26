@@ -1,0 +1,12 @@
+.git
+.env
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+benchmark_results/
+data/*.db
+web/node_modules/
+web/dist/
+data/voice/

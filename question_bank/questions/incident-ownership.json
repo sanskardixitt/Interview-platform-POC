@@ -1,0 +1,62 @@
+{
+  "family_id": "incident-ownership",
+  "version": 1,
+  "status": "approved",
+  "competency": "ownership_impact",
+  "secondary_competencies": ["communication"],
+  "level": "senior",
+  "difficulty": 3,
+  "mode": "text",
+  "minutes": 10,
+  "tags": ["incident", "on-call", "ownership", "postmortem"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "Production incident",
+      "prompt": "Tell me about a production incident that you personally owned from detection to the final fix."
+    }
+  ],
+  "signals": [
+    {
+      "id": "concrete_impact",
+      "kind": "core",
+      "description": "Describes a specific incident with concrete impact (who was affected, how long, how much).",
+      "probe": "How many users or how much money did it affect, and for how long?",
+      "challenge": "How did you measure that impact at the time?",
+      "leak_terms": []
+    },
+    {
+      "id": "personal_actions",
+      "kind": "core",
+      "description": "Separates their own actions from the team's ('I did X') rather than only 'we'.",
+      "probe": "What did you personally do in the first hour, as opposed to the rest of the team?",
+      "challenge": "Which decision during the incident was yours, and what was the alternative?",
+      "leak_terms": []
+    },
+    {
+      "id": "root_cause",
+      "kind": "core",
+      "description": "Identifies the real root cause, not just the trigger or the symptom.",
+      "probe": "What was the underlying cause, beyond what triggered it that day?",
+      "challenge": "How did you confirm that was the root cause and not just a symptom?",
+      "leak_terms": ["root cause"]
+    },
+    {
+      "id": "prevention",
+      "kind": "supporting",
+      "description": "Describes a lasting change (test, alert, design change) that prevents a repeat.",
+      "probe": "What changed afterwards so that it could not happen again?",
+      "challenge": "How do you know that change actually works?",
+      "leak_terms": []
+    },
+    {
+      "id": "blames_others",
+      "kind": "red_flag",
+      "description": "Attributes the incident entirely to other people or teams with no reflection on their own part.",
+      "probe": "",
+      "challenge": "Looking back, what would you do differently yourself?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "If the same kind of incident happened tomorrow in a part of the system you don't know, how would you approach it?"
+}

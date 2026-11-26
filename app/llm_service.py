@@ -6,6 +6,7 @@ from typing import Any
 import requests
 
 from app.config import OLLAMA_BASE_URL, OLLAMA_MODEL
+from app.llm_client import post_generate
 from app.schemas import QuestionSet
 
 logger = logging.getLogger(__name__)
@@ -116,8 +117,7 @@ def generate_structured_response(prompt: str) -> QuestionSet:
         done_reason: str | None = None
         raw_response = ""
         try:
-            response = requests.post(
-                f"{OLLAMA_BASE_URL}/api/generate",
+            response = post_generate(
                 json={
                     "model": OLLAMA_MODEL,
                     "prompt": prompt,

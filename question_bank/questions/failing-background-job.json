@@ -1,0 +1,67 @@
+{
+  "family_id": "failing-background-job",
+  "version": 1,
+  "status": "approved",
+  "competency": "production_debugging",
+  "secondary_competencies": ["backend_engineering"],
+  "level": "mid",
+  "difficulty": 2,
+  "mode": "text",
+  "minutes": 10,
+  "tags": ["background jobs", "debugging", "logs", "cron", "monitoring"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "Invoice emails",
+      "prompt": "A nightly job that generates and emails invoices to 30,000 merchants has been failing on and off for a week. Some nights it finishes, some nights it stops halfway with no clear error. You have been asked to fix it. How do you go about it?"
+    },
+    {
+      "variant_id": "b",
+      "label": "Settlement report",
+      "prompt": "A background job that builds the daily settlement report for finance sometimes finishes in 20 minutes and sometimes times out after 2 hours, though nobody has changed its code in a month. You have been asked to fix it. How do you go about it?"
+    }
+  ],
+  "signals": [
+    {
+      "id": "compare_good_and_bad_runs",
+      "kind": "core",
+      "description": "Starts from evidence before touching code: job run history, logs and resource metrics, comparing a good run with a bad one (input size, duration, host, memory).",
+      "probe": "Before changing any code, what would you look at to compare a good night with a bad night?",
+      "challenge": "What difference between the two runs would point you towards the cause?",
+      "leak_terms": ["logs", "run history", "metrics"]
+    },
+    {
+      "id": "testable_hypotheses",
+      "kind": "core",
+      "description": "Forms specific hypotheses (killed for memory, data growth, one bad record, a third-party limit, overlap with another job) and checks or reproduces each one.",
+      "probe": "Give me your top two guesses for why it fails only on some nights, and how you would check each one.",
+      "challenge": "How would you make the failure happen on purpose, outside production?",
+      "leak_terms": ["oom", "out of memory", "reproduce"]
+    },
+    {
+      "id": "safe_to_rerun",
+      "kind": "core",
+      "description": "Makes the job safe to rerun after a partial failure (records progress per item, skips work already done) so nothing is sent or written twice.",
+      "probe": "The job died halfway through last night. If you simply run it again, what happens to the merchants who already got their invoice?",
+      "challenge": "How would the job know how far it got last time?",
+      "leak_terms": ["idempotent", "idempotency", "checkpoint", "resume"]
+    },
+    {
+      "id": "failure_visibility",
+      "kind": "supporting",
+      "description": "Adds a clear signal when the job fails, runs late or never runs (alert on completion and duration, structured logs per item).",
+      "probe": "How did the team find out the job was failing, and how should they find out next time?",
+      "challenge": "What exactly would trigger that signal, and who would receive it?",
+      "leak_terms": ["alert", "alerting", "dead man"]
+    },
+    {
+      "id": "retries_without_diagnosis",
+      "kind": "red_flag",
+      "description": "Proposes adding retries or raising the timeout without finding out why the job fails.",
+      "probe": "",
+      "challenge": "Suppose retries make it pass on most nights. What is still broken, and how would you know?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "The data this job handles will grow ten times next year. What would you change in its design now?"
+}

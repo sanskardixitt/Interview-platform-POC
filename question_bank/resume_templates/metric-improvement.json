@@ -1,0 +1,55 @@
+{
+  "template_id": "metric-improvement",
+  "version": 1,
+  "status": "approved",
+  "competency": "ownership_impact",
+  "secondary_competencies": ["communication"],
+  "difficulty": 3,
+  "minutes": 10,
+  "claim_type": "A measurable improvement the candidate claims (latency, cost, time, error rate, throughput) with a before or after number.",
+  "claim_requires_number": true,
+  "question_guidance": "Restate the claim in the candidate's own terms, then ask (1) what the real bottleneck was and (2) one hard technical consequence of the change. At most 2 sub-questions. Do not ask about anything not in the claim.",
+  "signals": [
+    {
+      "id": "baseline",
+      "kind": "core",
+      "description": "States the starting point concretely and what was causing it (the real bottleneck), not just the end result.",
+      "probe": "What did the system look like before your change, and where exactly was the time or cost going?",
+      "challenge": "How did you find that bottleneck, rather than guess at it?",
+      "leak_terms": ["baseline"]
+    },
+    {
+      "id": "measurement_method",
+      "kind": "core",
+      "description": "Explains how the before and after numbers were measured (metrics, dashboards, tests) so the claim can be trusted.",
+      "probe": "How did you measure the before and after numbers?",
+      "challenge": "How do you know the improvement came from your change and not something else that changed at the same time?",
+      "leak_terms": []
+    },
+    {
+      "id": "personal_role",
+      "kind": "core",
+      "description": "Separates what they personally designed or built from what the team did.",
+      "probe": "Which part of that work did you personally design or build?",
+      "challenge": "What was one decision in that project that was yours, and what was the alternative?",
+      "leak_terms": []
+    },
+    {
+      "id": "trade_off",
+      "kind": "supporting",
+      "description": "Names a real cost or risk of the change (complexity, new failure modes, consistency, money) and how it was handled.",
+      "probe": "What got worse or riskier because of that change?",
+      "challenge": "Knowing what you know now, would you make the same trade-off?",
+      "leak_terms": ["trade-off", "tradeoff"]
+    },
+    {
+      "id": "unverifiable_claim",
+      "kind": "red_flag",
+      "description": "Cannot explain any concrete detail of the claimed result, or contradicts the claim.",
+      "probe": "",
+      "challenge": "Help me reconcile that with the result on your resume. What actually changed in the system?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "If you had to make it ten times better again, what would you change next?"
+}

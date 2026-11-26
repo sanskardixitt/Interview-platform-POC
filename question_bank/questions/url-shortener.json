@@ -1,0 +1,38 @@
+{
+  "family_id": "url-shortener",
+  "version": 1,
+  "status": "approved",
+  "competency": "system_design_tradeoffs",
+  "secondary_competencies": [],
+  "level": "senior",
+  "difficulty": 2,
+  "mode": "text",
+  "minutes": 10,
+  "tags": ["design", "hashing", "caching", "redis"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "URL shortener",
+      "prompt": "Design a URL shortener like the ones used in marketing links. How do you generate short codes and serve redirects quickly?"
+    }
+  ],
+  "signals": [
+    {
+      "id": "code_generation",
+      "kind": "core",
+      "description": "Explains a collision-free code generation scheme (counter + base62, or hash with collision handling).",
+      "probe": "Two people shorten different URLs at the same moment. How do you make sure they never get the same code?",
+      "challenge": "What happens when your scheme produces a collision?",
+      "leak_terms": ["base62", "collision"]
+    },
+    {
+      "id": "read_path_caching",
+      "kind": "core",
+      "description": "Caches hot redirects because reads vastly outnumber writes.",
+      "probe": "One link goes viral and gets 50,000 hits a second. What happens to your database?",
+      "challenge": "What would you cache, and how long would entries live?",
+      "leak_terms": ["cache"]
+    }
+  ],
+  "extend": "Marketing now wants click analytics per link. How do you add that without slowing redirects?"
+}

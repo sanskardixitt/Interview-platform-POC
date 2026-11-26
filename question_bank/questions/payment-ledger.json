@@ -1,0 +1,67 @@
+{
+  "family_id": "payment-ledger",
+  "version": 1,
+  "status": "approved",
+  "competency": "system_design_tradeoffs",
+  "secondary_competencies": ["communication"],
+  "level": "senior",
+  "difficulty": 4,
+  "mode": "text",
+  "minutes": 15,
+  "tags": ["payments", "fintech", "ledger", "wallet", "consistency", "postgresql", "transactions"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "Payment ledger",
+      "prompt": "Design the ledger behind a payments app where users send money to each other, at a few million transfers a day. Walk me through your data model and how you keep every balance correct."
+    },
+    {
+      "variant_id": "b",
+      "label": "Digital wallet",
+      "prompt": "Design the backend for a digital wallet where users top up, pay merchants and withdraw to their bank, at a few million transactions a day. Walk me through your data model and how you keep every wallet balance correct."
+    }
+  ],
+  "signals": [
+    {
+      "id": "immutable_ledger",
+      "kind": "core",
+      "description": "Uses an append-only or double-entry ledger of entries as the source of truth, instead of only updating a balance column in place.",
+      "probe": "Walk me through exactly what you write to the database when one user sends 500 rupees to another.",
+      "challenge": "An auditor asks you to prove how a user's balance reached its current value. What in your design lets you answer that?",
+      "leak_terms": ["double-entry", "double entry", "append-only", "append only", "immutable"]
+    },
+    {
+      "id": "consistency_over_latency",
+      "kind": "core",
+      "description": "Explicitly prefers strong consistency for money movement (transactions, row locks or serializable isolation) and accepts the latency cost.",
+      "probe": "Two transfers from the same account arrive at the same millisecond and the account can only afford one. What happens in your design?",
+      "challenge": "You mentioned transactions. Which isolation level or locking would you use for a transfer, and what does that cost you?",
+      "leak_terms": ["serializable", "isolation level", "strong consistency"]
+    },
+    {
+      "id": "idempotent_retries",
+      "kind": "core",
+      "description": "Makes transfer requests idempotent (client request id / idempotency key with a unique constraint) so retries never move money twice.",
+      "probe": "The client times out and retries the same transfer. What stops the user from being charged twice?",
+      "challenge": "Where exactly is the duplicate check enforced, and what happens if two copies of the retry arrive at once?",
+      "leak_terms": ["idempotency", "idempotent", "dedupe key", "deduplication key"]
+    },
+    {
+      "id": "primary_failure",
+      "kind": "supporting",
+      "description": "Explains what happens to in-flight payments when the primary database fails (replication mode, failover, no lost or double writes).",
+      "probe": "Your primary database is down for two minutes in the middle of the day. What happens to payments during that time?",
+      "challenge": "During failover, how do you make sure no confirmed transfer is lost and none is applied twice?",
+      "leak_terms": ["synchronous replica", "synchronous replication"]
+    },
+    {
+      "id": "cached_balance_without_invalidation",
+      "kind": "red_flag",
+      "description": "Serves or updates balances from a cache without any invalidation or consistency strategy.",
+      "probe": "",
+      "challenge": "A user checks their balance right after a transfer and your cache still has the old value. What do they see, and is that acceptable for money?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "Finance now needs a daily reconciliation against the bank's settlement file. How would your design support that?"
+}

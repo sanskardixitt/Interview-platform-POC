@@ -4,7 +4,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.config import EVAL_MAX_ANSWER_CHARS
+from app.config import ACTIVE_MODEL_NAME, EVAL_MAX_ANSWER_CHARS
 from app.database import get_db
 from app.db_models import (
     Answer,
@@ -275,7 +275,7 @@ def evaluate_answer(
         evaluation.final_score = result["final_score"]
         evaluation.requires_human_review = result["requires_human_review"]
         evaluation.review_reasons = result["review_reasons"]
-        evaluation.model_name = "qwen3:8b"
+        evaluation.model_name = ACTIVE_MODEL_NAME
         evaluation.prompt_version = "eval-v1"
         evaluation.scoring_version = "weighted-v1"
         evaluation.rubric_version = rubric.version

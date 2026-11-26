@@ -1,0 +1,77 @@
+{
+  "library_version": "2026-11-v2",
+  "competencies": [
+    {
+      "id": "system_design_tradeoffs",
+      "label": "System design: trade-offs",
+      "description": "Designs systems that work under real constraints and explains why one option beats another.",
+      "rubric_version": "sdt-v1",
+      "levels": {
+        "4": "Compares 2+ options; chooses based on constraints; raises failure modes unprompted.",
+        "3": "Correct design; explains trade-offs when asked; 1-2 gaps.",
+        "2": "One option only; vague trade-offs; partly recovers on follow-up.",
+        "1": "Buzzwords; design would not work; collapses on follow-up."
+      }
+    },
+    {
+      "id": "backend_engineering",
+      "label": "Backend engineering",
+      "description": "Builds correct, safe, production-ready backend components.",
+      "rubric_version": "be-v1",
+      "levels": {
+        "4": "Correct and safe by default; handles retries, ordering and bad input without prompting.",
+        "3": "Correct happy path; covers most edge cases when asked.",
+        "2": "Works for the happy path only; misses safety or correctness issues.",
+        "1": "Incorrect or unsafe approach; cannot reason about edge cases."
+      }
+    },
+    {
+      "id": "production_debugging",
+      "label": "Debugging & operations",
+      "description": "Diagnoses live production issues methodically, uses observability, mitigates before root-causing and prevents recurrence.",
+      "rubric_version": "pd-v1",
+      "levels": {
+        "4": "Limits user impact first, then narrows the cause with evidence from metrics, logs and traces; leaves a lasting fix or alert unprompted.",
+        "3": "Methodical and evidence-based; mitigation or prevention needs prompting.",
+        "2": "Jumps to guesses or restarts; uses observability only when asked; partly recovers on follow-up.",
+        "1": "No method; cannot say what to look at or how to limit the damage."
+      }
+    },
+    {
+      "id": "ownership_impact",
+      "label": "Ownership / impact",
+      "description": "Drives outcomes personally, measures results and learns from what went wrong.",
+      "rubric_version": "oi-v1",
+      "levels": {
+        "4": "Clear personal role, baseline and measured result; names the trade-off and what they would change.",
+        "3": "Clear personal role and result; baseline or trade-off needs prompting.",
+        "2": "Mostly 'we'; result asserted but not measured.",
+        "1": "Cannot explain their own role or how the result was measured."
+      }
+    },
+    {
+      "id": "collaboration",
+      "label": "Collaboration & influence",
+      "description": "Disagrees constructively, aligns stakeholders, gives and receives feedback, and unblocks cross-team work.",
+      "rubric_version": "col-v1",
+      "levels": {
+        "4": "States the other side fairly, argues with evidence, gets a clear decision and commits to it; relationship intact and a concrete lesson named.",
+        "3": "Works through disagreement constructively; understanding the other side or escalation judgement needs prompting.",
+        "2": "Tells it mostly from their own side; relies on authority or simply gives in; little reflection.",
+        "1": "Blames others, or avoids or escalates conflict without trying to resolve it."
+      }
+    },
+    {
+      "id": "communication",
+      "label": "Communication",
+      "description": "Explains clearly, structures answers and checks assumptions. Observed throughout the interview.",
+      "rubric_version": "com-v1",
+      "levels": {
+        "4": "Structured, concise, states assumptions, adapts to follow-ups.",
+        "3": "Clear overall with minor rambling.",
+        "2": "Hard to follow; needs repeated clarification.",
+        "1": "Cannot convey the core idea."
+      }
+    }
+  ]
+}

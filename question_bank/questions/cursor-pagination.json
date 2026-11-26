@@ -1,0 +1,67 @@
+{
+  "family_id": "cursor-pagination",
+  "version": 1,
+  "status": "approved",
+  "competency": "backend_engineering",
+  "secondary_competencies": ["communication"],
+  "level": "mid",
+  "difficulty": 3,
+  "mode": "text",
+  "minutes": 12,
+  "tags": ["api", "pagination", "postgresql", "sql", "indexes", "rest"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "Transaction history",
+      "prompt": "Our app shows a user's transaction history, newest first, 20 at a time with infinite scroll, while new transactions keep arriving. Describe how you would implement the API so the user never sees a transaction twice or misses one while scrolling."
+    },
+    {
+      "variant_id": "b",
+      "label": "Seller order list",
+      "prompt": "Sellers on our marketplace see their orders, newest first, 50 per page, and new orders arrive every few seconds. Describe how you would implement the list API so a seller never sees an order twice or misses one while paging."
+    }
+  ],
+  "signals": [
+    {
+      "id": "spots_shifting_pages",
+      "kind": "core",
+      "description": "Sees that page-number or OFFSET pagination shifts when new rows are inserted at the top, causing repeats (and skips on deletes).",
+      "probe": "A user loads the first page, then 5 new transactions arrive before they scroll. What does the second page show with your approach?",
+      "challenge": "Why exactly does that happen, and would something similar happen if a row were deleted?",
+      "leak_terms": ["offset", "skip"]
+    },
+    {
+      "id": "keyset_cursor",
+      "kind": "core",
+      "description": "Paginates from the last item seen (keyset on created_at plus id as a tie-breaker), returned to the client as an opaque cursor.",
+      "probe": "How would the client tell the server where the next page should start?",
+      "challenge": "Two transactions have exactly the same timestamp. What does your next-page query do with them?",
+      "leak_terms": ["cursor", "keyset", "seek method", "last seen id"]
+    },
+    {
+      "id": "matching_index",
+      "kind": "supporting",
+      "description": "Backs the query with a composite index matching the filter and sort order (user_id, created_at, id), so deep pages stay as fast as the first.",
+      "probe": "A power user has 200,000 transactions and scrolls a long way back. How fast is the 500th page, and why?",
+      "challenge": "Which exact index would you create, and how would you check the query really uses it?",
+      "leak_terms": ["composite index", "index"]
+    },
+    {
+      "id": "newer_items",
+      "kind": "supporting",
+      "description": "Handles items that arrived after the first load, e.g. a pull-to-refresh request for everything newer than the first item the client holds.",
+      "probe": "While the user scrolls down, how do they get the transactions that arrived after they opened the screen?",
+      "challenge": "What does your API return for that request, and how does the client merge it with what it already shows?",
+      "leak_terms": ["since cursor", "before cursor", "bidirectional"]
+    },
+    {
+      "id": "paginates_in_memory",
+      "kind": "red_flag",
+      "description": "Loads all of the user's rows into application memory and slices them per page.",
+      "probe": "",
+      "challenge": "What happens to memory and response time for a user with 200,000 transactions?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "Product now wants filters by status and amount range on the same screen. What changes in your queries and indexes?"
+}

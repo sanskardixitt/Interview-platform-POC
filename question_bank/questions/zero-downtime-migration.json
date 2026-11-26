@@ -1,0 +1,67 @@
+{
+  "family_id": "zero-downtime-migration",
+  "version": 1,
+  "status": "approved",
+  "competency": "backend_engineering",
+  "secondary_competencies": ["production_debugging"],
+  "level": "senior",
+  "difficulty": 4,
+  "mode": "text",
+  "minutes": 15,
+  "tags": ["postgresql", "sql", "schema migration", "deployments", "zero downtime", "database"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "Change a column's type",
+      "prompt": "Our transactions table in PostgreSQL has 800 million rows and serves live traffic. We need to change the amount column from a float in rupees to an integer in paise. Describe how you would roll this out without downtime."
+    },
+    {
+      "variant_id": "b",
+      "label": "Add a required column",
+      "prompt": "Our payments table in PostgreSQL has 500 million rows. We need to add a required merchant_category column and have every service write it, while payments keep flowing. Describe how you would roll this out without downtime."
+    }
+  ],
+  "signals": [
+    {
+      "id": "backward_compatible_steps",
+      "kind": "core",
+      "description": "Breaks the change into backward-compatible steps (add the new column, write both, backfill, switch reads, remove the old) so old and new code can run side by side.",
+      "probe": "During the deploy, old and new versions of your service run side by side for 20 minutes. What does each version read and write?",
+      "challenge": "At which step can you still roll back safely, and at which step does rolling back stop being simple?",
+      "leak_terms": ["expand and contract", "expand/contract", "expand-contract", "dual write", "dual-write", "parallel change"]
+    },
+    {
+      "id": "throttled_backfill",
+      "kind": "core",
+      "description": "Fills existing rows in small, resumable batches with pauses, watching replica lag and database load, instead of one giant UPDATE.",
+      "probe": "How do you fill the new column for the existing rows while production traffic keeps running?",
+      "challenge": "Your backfill is 40% done and replica lag jumps to 30 seconds. What do you do?",
+      "leak_terms": ["batch", "chunk", "throttle"]
+    },
+    {
+      "id": "lock_awareness",
+      "kind": "core",
+      "description": "Knows which statements take heavy locks or rewrite the table (type change, NOT NULL, index build) and uses safer forms: concurrent index builds, NOT VALID then VALIDATE, a lock timeout.",
+      "probe": "Which of your migration statements could block live payment writes, and for how long?",
+      "challenge": "Your ALTER TABLE is waiting behind a long-running analytics query. What happens to every payment request that arrives behind it?",
+      "leak_terms": ["concurrently", "not valid", "lock_timeout", "lock timeout", "access exclusive"]
+    },
+    {
+      "id": "verify_before_switch",
+      "kind": "supporting",
+      "description": "Checks that the old and new columns agree before switching reads (comparison queries, shadow reads) and watches errors after the cut-over.",
+      "probe": "Before you switch reads to the new column, how do you know the data in it is right?",
+      "challenge": "What exactly would you compare, and what mismatch rate would stop the rollout?",
+      "leak_terms": ["shadow read", "checksum"]
+    },
+    {
+      "id": "single_big_migration",
+      "kind": "red_flag",
+      "description": "Plans one migration that alters the column and rewrites every row in a single statement during the deploy, without thinking about locks or the code still running.",
+      "probe": "",
+      "challenge": "How long would that statement hold the table on hundreds of millions of rows, and what do payments do in the meantime?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "Six months later another team needs the same kind of change on a table you don't own. What would you put in place so they can do it safely without you?"
+}

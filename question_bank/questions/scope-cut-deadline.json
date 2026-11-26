@@ -1,0 +1,67 @@
+{
+  "family_id": "scope-cut-deadline",
+  "version": 1,
+  "status": "approved",
+  "competency": "ownership_impact",
+  "secondary_competencies": ["collaboration"],
+  "level": "senior",
+  "difficulty": 3,
+  "mode": "text",
+  "minutes": 10,
+  "tags": ["deadline", "scope", "prioritization", "stakeholders", "delivery"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "Fixed deadline at risk",
+      "prompt": "Tell me about a time you realised a project you owned would miss a fixed deadline. What did you do?"
+    },
+    {
+      "variant_id": "b",
+      "label": "Cutting scope to launch",
+      "prompt": "Tell me about a launch where you had to cut scope to ship on time. How did you decide what to cut?"
+    }
+  ],
+  "signals": [
+    {
+      "id": "raised_early",
+      "kind": "core",
+      "description": "Spotted the slip early from concrete evidence (burn-down, estimates versus actuals) and raised it proactively instead of hoping to catch up.",
+      "probe": "When did you first know it would not fit, and who did you tell?",
+      "challenge": "Looking back, was there an earlier sign you missed?",
+      "leak_terms": []
+    },
+    {
+      "id": "principled_cut",
+      "kind": "core",
+      "description": "Chose what to cut by user and business impact and by risk, and kept correctness and safety non-negotiable.",
+      "probe": "What did you cut, what did you refuse to cut, and why?",
+      "challenge": "What did that cut cost users or the business, and how did you know it was acceptable?",
+      "leak_terms": ["mvp", "must-have", "must have", "nice to have", "nice-to-have"]
+    },
+    {
+      "id": "agreed_new_plan",
+      "kind": "core",
+      "description": "Agreed the reduced scope explicitly with the product owner and affected teams, and communicated what would ship when.",
+      "probe": "How did the product manager or business owner react, and how did you agree on the new plan?",
+      "challenge": "Was anyone unhappy with the decision, and how did you handle that?",
+      "leak_terms": []
+    },
+    {
+      "id": "follow_through",
+      "kind": "supporting",
+      "description": "Tracked the cut work afterwards and either delivered it or consciously dropped it, and knows how the launch performed.",
+      "probe": "What happened to the work you cut?",
+      "challenge": "How did you make sure it did not quietly become permanent?",
+      "leak_terms": ["tech debt", "backlog"]
+    },
+    {
+      "id": "silent_quality_cut",
+      "kind": "red_flag",
+      "description": "Hit the date by quietly skipping testing, reviews or safety checks without telling anyone.",
+      "probe": "",
+      "challenge": "Which part of the quality bar, if any, did you lower to make the date, and who knew about it?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "If the same deadline came back tomorrow with half the team, how would you plan it from day one?"
+}

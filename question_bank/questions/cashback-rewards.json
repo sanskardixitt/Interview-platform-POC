@@ -1,0 +1,67 @@
+{
+  "family_id": "cashback-rewards",
+  "version": 1,
+  "status": "approved",
+  "competency": "system_design_tradeoffs",
+  "secondary_competencies": ["backend_engineering"],
+  "level": "mid",
+  "difficulty": 3,
+  "mode": "text",
+  "minutes": 15,
+  "tags": ["payments", "wallet", "rewards", "queues", "postgresql", "redis"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "UPI cashback",
+      "prompt": "Design a cashback service for our UPI app: after a successful payment, eligible users get a random cashback between 1 and 50 rupees, with a daily campaign budget of 10 lakh rupees. Walk me through the main components and the data flow."
+    },
+    {
+      "variant_id": "b",
+      "label": "Referral rewards",
+      "prompt": "Design a referral rewards service: when a referred user completes their first payment, both users get 100 rupees in their wallet, within a monthly budget of 50 lakh rupees. Walk me through the main components and the data flow."
+    }
+  ],
+  "signals": [
+    {
+      "id": "off_payment_path",
+      "kind": "core",
+      "description": "Decides and credits rewards outside the payment request, reacting to payment-success events through a queue or consumer, so rewards can never slow or fail a payment.",
+      "probe": "Where in the flow is the reward decided, inside the payment request or somewhere else? Why?",
+      "challenge": "If the rewards service is down for 30 minutes, what happens to payments and to the rewards users should have got?",
+      "leak_terms": ["queue", "event", "async", "consumer"]
+    },
+    {
+      "id": "one_reward_per_payment",
+      "kind": "core",
+      "description": "Guarantees one reward per qualifying payment (unique constraint on the payment id), so repeated messages or retries never credit twice.",
+      "probe": "The same payment-success message reaches your service twice. Does the user get rewarded twice?",
+      "challenge": "Where exactly is that check, and does it hold if both copies are processed at the same moment?",
+      "leak_terms": ["idempotency", "idempotent", "unique constraint", "dedupe"]
+    },
+    {
+      "id": "budget_never_overspent",
+      "kind": "core",
+      "description": "Enforces the budget with an atomic check-and-reserve (conditional update in the database or an atomic counter) so simultaneous rewards cannot overshoot it.",
+      "probe": "Thousands of payments finish in the same second near the end of the day's budget. How do you make sure you don't overspend?",
+      "challenge": "If the budget count lives in Redis and Redis restarts, what happens to the count?",
+      "leak_terms": ["atomic", "decrement", "lock"]
+    },
+    {
+      "id": "abuse_and_reversal",
+      "kind": "supporting",
+      "description": "Handles refunds (reversing the reward) and obvious gaming, such as two friends sending the same money back and forth.",
+      "probe": "A user pays a friend 10 rupees, gets cashback, and the friend sends it back, 50 times a day. What does your design do?",
+      "challenge": "And if the original payment is refunded after the reward was credited?",
+      "leak_terms": ["fraud", "velocity", "abuse"]
+    },
+    {
+      "id": "reward_inside_payment",
+      "kind": "red_flag",
+      "description": "Credits the reward synchronously inside the payment request, so a slow or failing rewards step delays or fails the payment.",
+      "probe": "",
+      "challenge": "If your rewards database is slow, what happens to the user's payment?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "Marketing wants to change the reward rules every week without a code deploy. How would you support that?"
+}

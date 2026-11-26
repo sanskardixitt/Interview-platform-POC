@@ -1,4 +1,17 @@
 services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    # Settings (LLM_PROVIDER, GROQ_API_KEY, ...) come from your local .env at runtime;
+    # .env is never copied into the image.
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      # Keep the SQLite database on the host so it survives container rebuilds.
+      - ./data:/app/data
+
   postgres:
     image: postgres:16
     environment:

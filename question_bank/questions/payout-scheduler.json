@@ -1,0 +1,67 @@
+{
+  "family_id": "payout-scheduler",
+  "version": 1,
+  "status": "approved",
+  "competency": "system_design_tradeoffs",
+  "secondary_competencies": ["backend_engineering", "communication"],
+  "level": "senior",
+  "difficulty": 4,
+  "mode": "text",
+  "minutes": 20,
+  "tags": ["payments", "payouts", "settlement", "scheduling", "postgresql", "queues", "idempotency"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "Merchant payouts",
+      "prompt": "We are a payment aggregator with 200,000 merchants. Every morning we must send each merchant their settled balance to their bank account through our banking partner's payout API. Design the payout scheduler and walk me through how every merchant gets the right amount, once."
+    },
+    {
+      "variant_id": "b",
+      "label": "Marketplace seller payouts",
+      "prompt": "Design the system that pays sellers on our e-commerce marketplace on a T+2 cycle, roughly 150,000 bank transfers per run through a banking partner's payout API. Walk me through how each seller gets the right amount, once."
+    }
+  ],
+  "signals": [
+    {
+      "id": "payout_idempotency",
+      "kind": "core",
+      "description": "Gives every payout a stable unique id (merchant + cycle) stored with a unique constraint and sent to the bank as the transfer reference, so a retry can never create a second transfer.",
+      "probe": "The bank's payout API times out on a 2 lakh rupee transfer and your worker tries again. What stops the merchant being paid twice?",
+      "challenge": "Where is that protection enforced, in your database, at the bank or both, and what happens if the worker crashes right after the bank accepts the transfer?",
+      "leak_terms": ["idempotency", "idempotent", "reference id", "unique key", "unique constraint"]
+    },
+    {
+      "id": "unknown_outcome_handling",
+      "kind": "core",
+      "description": "Treats a timeout as an unknown outcome, not a failure: checks the transfer status with the bank (status enquiry, statement reconciliation) before retrying or marking it failed.",
+      "probe": "For 3,000 payouts the bank returns neither success nor failure, only timeouts. How does your system decide which merchants were actually paid?",
+      "challenge": "Support sees a payout marked failed, but the merchant says the money arrived. How could that happen in your design, and what catches it?",
+      "leak_terms": ["reconciliation", "reconcile", "status enquiry", "status inquiry", "unknown state"]
+    },
+    {
+      "id": "resumable_run",
+      "kind": "core",
+      "description": "Splits the run into per-payout units with durable state, so a crash mid-run resumes without redoing completed payouts, and paces calls to the bank's rate limit.",
+      "probe": "Your scheduler crashes after paying 80,000 of the 200,000 merchants. What happens when it comes back up?",
+      "challenge": "The bank allows only 50 payout calls a second. How long does your run take, and what would you change if it must finish by noon?",
+      "leak_terms": ["checkpoint", "resumable", "per-payout state"]
+    },
+    {
+      "id": "amount_cutoff",
+      "kind": "supporting",
+      "description": "Computes the payout from a fixed cut-off of ledger entries and holds back pending refunds or chargebacks, so concurrent refunds cannot make the paid amount and the ledger disagree.",
+      "probe": "A refund for one of that merchant's customers arrives while their payout is being calculated. What amount do you pay?",
+      "challenge": "How do you make sure the amount you sent and the merchant's balance in your ledger can never disagree?",
+      "leak_terms": ["cut-off", "cutoff", "snapshot"]
+    },
+    {
+      "id": "blind_resend_on_timeout",
+      "kind": "red_flag",
+      "description": "Treats every bank timeout as a failure and immediately sends a fresh transfer request, risking a double payout.",
+      "probe": "",
+      "challenge": "If the first transfer actually went through before the timeout, what has your retry just done, and who would notice?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "Merchants now want instant payouts on demand, at any time of day, alongside the daily run. What changes in your design?"
+}

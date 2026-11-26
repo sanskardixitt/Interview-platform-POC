@@ -1,0 +1,67 @@
+{
+  "family_id": "tech-decision-disagreement",
+  "version": 1,
+  "status": "approved",
+  "competency": "collaboration",
+  "secondary_competencies": ["communication"],
+  "level": "senior",
+  "difficulty": 3,
+  "mode": "text",
+  "minutes": 10,
+  "tags": ["design review", "decision making", "disagreement", "communication", "influence"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "Disagreeing with a lead",
+      "prompt": "Tell me about a time you strongly disagreed with a technical decision made by your lead or another senior engineer. What happened?"
+    },
+    {
+      "variant_id": "b",
+      "label": "Pushing back in a design review",
+      "prompt": "Tell me about a design review where you pushed back on an approach that a colleague was championing. How did it play out?"
+    }
+  ],
+  "signals": [
+    {
+      "id": "understood_other_side",
+      "kind": "core",
+      "description": "Sought out the other person's reasoning and constraints and can state their position fairly, not as a straw man.",
+      "probe": "What was the strongest argument for the approach you disagreed with?",
+      "challenge": "If that person were here, would they agree that is a fair summary of their view?",
+      "leak_terms": []
+    },
+    {
+      "id": "evidence_based_case",
+      "kind": "core",
+      "description": "Made the case with evidence (numbers, a prototype, a written comparison, past incidents) rather than opinion or seniority.",
+      "probe": "What did you actually do to make your case, beyond saying it in the meeting?",
+      "challenge": "What evidence would have changed your own mind?",
+      "leak_terms": ["data", "benchmark", "prototype", "proof of concept", "design doc"]
+    },
+    {
+      "id": "commits_to_decision",
+      "kind": "core",
+      "description": "Got to a clear decision (escalating openly if needed) and then backed it fully, including when the decision went against them.",
+      "probe": "How did it end, and what did you do once the final decision was made?",
+      "challenge": "Suppose the decision had gone against you. How would you have behaved in the weeks after?",
+      "leak_terms": ["disagree and commit", "commit"]
+    },
+    {
+      "id": "relationship_and_reflection",
+      "kind": "supporting",
+      "description": "The working relationship stayed intact or improved, and they name something they would do differently in how they raised it.",
+      "probe": "How was your working relationship with that person afterwards?",
+      "challenge": "What would you change about how you raised the disagreement?",
+      "leak_terms": []
+    },
+    {
+      "id": "win_at_all_costs",
+      "kind": "red_flag",
+      "description": "Frames it as winning or losing, dismisses the other person's view, or went around them without telling them.",
+      "probe": "",
+      "challenge": "How do you think the other engineer felt about the way it was resolved, and why?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "Now imagine you are the lead and a junior engineer strongly disagrees with your design in front of the whole team. How would you handle it?"
+}

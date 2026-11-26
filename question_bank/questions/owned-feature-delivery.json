@@ -1,0 +1,67 @@
+{
+  "family_id": "owned-feature-delivery",
+  "version": 1,
+  "status": "approved",
+  "competency": "ownership_impact",
+  "secondary_competencies": ["communication"],
+  "level": "mid",
+  "difficulty": 2,
+  "mode": "text",
+  "minutes": 10,
+  "tags": ["ownership", "delivery", "production", "metrics"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "Feature owned end to end",
+      "prompt": "Tell me about a feature or service you owned from requirements to production. What was your part, and how did you know it worked?"
+    },
+    {
+      "variant_id": "b",
+      "label": "Problem taken on unasked",
+      "prompt": "Tell me about a problem in production that you took on yourself without being asked. What did you do, and what came of it?"
+    }
+  ],
+  "signals": [
+    {
+      "id": "personal_role",
+      "kind": "core",
+      "description": "Separates what they personally built or decided from what the team did ('I did X'), rather than only 'we'.",
+      "probe": "Which parts did you personally build or decide, as opposed to the rest of the team?",
+      "challenge": "What was one decision that was yours, and what was the alternative?",
+      "leak_terms": []
+    },
+    {
+      "id": "verified_outcome",
+      "kind": "core",
+      "description": "Checked the result in production with something concrete (a number, a dashboard, user feedback) rather than assuming it worked.",
+      "probe": "How did you check that it actually worked once it was live?",
+      "challenge": "What number told you it was a success, and what was it before?",
+      "leak_terms": ["metric", "dashboard"]
+    },
+    {
+      "id": "beyond_the_ticket",
+      "kind": "supporting",
+      "description": "Took care of things nobody asked for but that mattered: edge cases, monitoring, documentation, follow-ups with users.",
+      "probe": "What did you do that was not strictly in the ticket?",
+      "challenge": "Why did you think that was worth the extra time?",
+      "leak_terms": []
+    },
+    {
+      "id": "lesson_learned",
+      "kind": "supporting",
+      "description": "Names something concrete they would do differently and why.",
+      "probe": "What would you do differently if you built it again?",
+      "challenge": "What stopped you from doing it that way the first time?",
+      "leak_terms": []
+    },
+    {
+      "id": "vague_contribution",
+      "kind": "red_flag",
+      "description": "Cannot describe their own contribution or the outcome concretely, or gives others all the credit or all the blame.",
+      "probe": "",
+      "challenge": "If I asked your manager what you specifically delivered on that, what would they say?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "If you were handing this over to a new teammate tomorrow, what would you tell them to watch out for?"
+}

@@ -1,0 +1,67 @@
+{
+  "family_id": "code-review-feedback",
+  "version": 1,
+  "status": "approved",
+  "competency": "collaboration",
+  "secondary_competencies": ["communication"],
+  "level": "mid",
+  "difficulty": 2,
+  "mode": "text",
+  "minutes": 8,
+  "tags": ["code review", "feedback", "communication", "teamwork"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "Receiving review feedback",
+      "prompt": "Tell me about a time you received critical feedback on a pull request that you did not agree with at first. What happened?"
+    },
+    {
+      "variant_id": "b",
+      "label": "Giving review feedback",
+      "prompt": "Tell me about a time you had to give difficult feedback in a code review, perhaps to someone more experienced than you. How did you handle it?"
+    }
+  ],
+  "signals": [
+    {
+      "id": "understands_the_concern",
+      "kind": "core",
+      "description": "Treats the feedback as about the code, not the person, and can explain the actual concern and why it mattered to the other person.",
+      "probe": "What was the actual concern in that review, and why did it matter to the person raising it?",
+      "challenge": "If the other person were here, how would they describe the disagreement?",
+      "leak_terms": []
+    },
+    {
+      "id": "resolved_with_reasons",
+      "kind": "core",
+      "description": "Got to a decision with reasons (a test, an example, a team convention) and moved to a conversation when the comment thread stopped helping.",
+      "probe": "How did the two of you get from disagreement to a decision?",
+      "challenge": "If the thread had gone back and forth ten times, what would you have done differently?",
+      "leak_terms": ["pair", "quick call", "talked in person"]
+    },
+    {
+      "id": "concrete_change",
+      "kind": "core",
+      "description": "Names a concrete change that came out of it, in the code or in how they write or review code since.",
+      "probe": "What changed afterwards, either in the code or in how you work?",
+      "challenge": "Can you give an example from a later review where that showed up?",
+      "leak_terms": []
+    },
+    {
+      "id": "constructive_tone",
+      "kind": "supporting",
+      "description": "Keeps comments specific and respectful, explains the why, and separates must-fix issues from optional suggestions.",
+      "probe": "How did you phrase your comments or replies so that they landed well?",
+      "challenge": "Which comment was a must-fix and which was optional, and how did the other person know the difference?",
+      "leak_terms": ["nit", "blocking"]
+    },
+    {
+      "id": "dismissive",
+      "kind": "red_flag",
+      "description": "Dismisses the other side ('they just didn't get it') or merged or approved over the objection without discussion.",
+      "probe": "",
+      "challenge": "Looking back, was there anything right in the other person's view?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "If you were writing code review guidelines for a new team of five engineers, what would you put down first?"
+}

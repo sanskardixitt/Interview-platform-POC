@@ -1,0 +1,67 @@
+{
+  "family_id": "otp-delivery",
+  "version": 1,
+  "status": "approved",
+  "competency": "system_design_tradeoffs",
+  "secondary_competencies": ["communication"],
+  "level": "senior",
+  "difficulty": 4,
+  "mode": "text",
+  "minutes": 20,
+  "tags": ["notifications", "sms", "otp", "queues", "redis", "reliability", "third-party providers"],
+  "variants": [
+    {
+      "variant_id": "a",
+      "label": "Login and payment OTPs",
+      "prompt": "Design the service that sends one-time passwords by SMS for login and payment confirmation, about 20 million OTPs a day through third-party SMS providers. Walk me through how an OTP reaches the user quickly and reliably."
+    },
+    {
+      "variant_id": "b",
+      "label": "Market-open login spike",
+      "prompt": "Design the OTP service for a stock-broking app where 2 million users log in within five minutes of the market opening at 9:15 a.m. Walk me through how each OTP reaches the user within seconds."
+    }
+  ],
+  "signals": [
+    {
+      "id": "traffic_isolation",
+      "kind": "core",
+      "description": "Keeps OTP traffic separate from bulk or promotional messages (own queues, workers and provider routes) so a campaign can never delay an OTP.",
+      "probe": "Marketing sends a 5 million SMS campaign at the same moment users are trying to log in. What happens to OTP delivery time?",
+      "challenge": "Where exactly in your design could promotional traffic still slow an OTP down?",
+      "leak_terms": ["priority queue", "separate queue", "dedicated queue", "isolation", "isolate"]
+    },
+    {
+      "id": "provider_failover",
+      "kind": "core",
+      "description": "Uses more than one SMS provider (or a backup channel) with routing based on measured health and latency, and moves traffic when one degrades.",
+      "probe": "Your SMS provider still accepts requests, but messages are arriving 3 minutes late. How does your system notice, and what does it do?",
+      "challenge": "How do you decide a provider is unhealthy, and how do you avoid traffic flapping back and forth between providers?",
+      "leak_terms": ["failover", "fallback", "second provider", "multiple providers", "backup provider"]
+    },
+    {
+      "id": "delivery_tracking",
+      "kind": "core",
+      "description": "Tracks each message through accepted and delivered states (provider delivery callbacks) and measures end-to-end delivery time and success rate, with alerts on them.",
+      "probe": "A user says they never got the OTP. How would you find out what happened to that specific message?",
+      "challenge": "Which metric tells you OTP delivery is healthy, and what value of it would page someone?",
+      "leak_terms": ["delivery receipt", "dlr", "delivery report"]
+    },
+    {
+      "id": "otp_abuse_controls",
+      "kind": "supporting",
+      "description": "Stores OTPs hashed with a short expiry, caps verify attempts, and limits sends per phone number and device to stop brute force and SMS-pumping fraud.",
+      "probe": "Someone writes a script that requests OTPs for random phone numbers all night. What does that cost you, and how do you stop it?",
+      "challenge": "How many wrong guesses does an attacker get at one OTP in your design, and for how long is it valid?",
+      "leak_terms": ["rate limit", "rate-limit", "throttle"]
+    },
+    {
+      "id": "sync_single_provider",
+      "kind": "red_flag",
+      "description": "Calls a single SMS provider synchronously inside the login request with no queue, timeout policy or alternative route.",
+      "probe": "",
+      "challenge": "If that one provider's API hangs for 30 seconds, what does the user who is trying to log in experience?",
+      "leak_terms": []
+    }
+  ],
+  "extend": "Product now wants users to be able to receive OTPs on WhatsApp as well. How does your design change, and how do you decide which channel to try first?"
+}
