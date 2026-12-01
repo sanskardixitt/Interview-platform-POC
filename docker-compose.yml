@@ -29,5 +29,23 @@ services:
       retries: 20
       start_period: 5s
 
+  # --- Optional self-hosted open-source voice models --------------------------------
+  # Start with:  docker compose --profile local-voice up -d
+  # Both speak OpenAI's audio API; the app reaches them by service name (see .env).
+  stt-local:
+    profiles: ["local-voice"]
+    image: ghcr.io/speaches-ai/speaches:latest-cpu
+    ports:
+      - "8001:8000"
+    volumes:
+      - speaches_hf_cache:/home/ubuntu/.cache/huggingface/hub
+
+  tts-local:
+    profiles: ["local-voice"]
+    image: ghcr.io/remsky/kokoro-fastapi-cpu:latest
+    ports:
+      - "8880:8880"
+
 volumes:
   interview_poc_pgdata:
+  speaches_hf_cache:

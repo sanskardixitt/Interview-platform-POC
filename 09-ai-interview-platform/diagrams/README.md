@@ -31,6 +31,7 @@
 | 09 | [09-poc-roadmap.excalidraw](09-poc-roadmap.excalidraw) | 10-week Gantt, 4 milestones, success criteria, team, out-of-scope | §12 |
 | 10 | [10-unit-economics.excalidraw](10-unit-economics.excalidraw) | Lean / recommended / premium cost per 30-min interview, market price ladder, pricing recommendation | §9 |
 | 11 | [11-question-bank-design.excalidraw](11-question-bank-design.excalidraw) | *(English · clean style)* Measurement flow, data model (taxonomy · question family/version/signals · runtime), 6 design principles, lifecycle, PoC scope + pitfalls | M3, §8 |
+| 12 | [12-speech-layer-integration.excalidraw](12-speech-layer-integration.excalidraw) | *(English · clean style)* STT + TTS integration map: hot path inside the agent worker, provider router + vendors, `speech.*` event bus, Integrity / Evaluation / Replay / Cost / Observability consumers, 4 placement options, failure fallbacks, POC → target | M6, M10, M14 |
 
 ---
 
@@ -56,7 +57,8 @@ Files [`_generator.py`](_generator.py) se banti hain:
 
 ```bash
 cd 09-ai-interview-platform/diagrams
-python _generator.py        # saari 11 files dobara likh degi + overflow warnings print karegi
+python _generator.py        # saari 12 files dobara likh degi + overflow warnings print karegi
+python -c "import _generator as g; g.d12()"   # sirf ek diagram (baaki manual edits safe)
 ```
 
 Kuch badalna hai? `_generator.py` mein us diagram ka function (`d01`…`d10`) edit karo aur dobara chalao.

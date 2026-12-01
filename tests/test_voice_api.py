@@ -326,3 +326,50 @@ def test_word_error_rate_and_agreement() -> None:
     assert wer("", "anything") is None
     scores = agreement(["lock the row", "lock the row", "log the rope"])
     assert scores[0] == scores[1] > scores[2]
+
+
+# ---------------------------------------------------------------- self-hosted open-source models
+
+
+def test_local_whisper_speaks_the_openai_transcription_api(monkeypatch) -> None:
+    import asyncio
+
+    monkeypatch.setenv("LOCAL_STT_URL", "http://stt-local:8000/v1/")
+    monkeypatch.setenv("LOCAL_STT_MODEL", "Systran/faster-whisper-small")
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        seen["body"] = request.read().decode("latin-1")
+        return httpx.Response(200, json={"text": " I would use a double entry ledger. "})
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            return await providers._local_stt(client, make_wav(), "en-IN", ["Postgres", "Kafka"])
+
+    assert asyncio.run(go()).strip() == "I would use a double entry ledger."
+    assert seen["url"] == "http://stt-local:8000/v1/audio/transcriptions"
+    for part in ("Systran/faster-whisper-small", 'name="language"', "Postgres, Kafka"):
+        assert part in seen["body"]
+    assert providers.STT_PROVIDERS["local-whisper"].enabled()
+
+
+def test_local_kokoro_speaks_the_openai_speech_api(monkeypatch) -> None:
+    import asyncio
+
+    monkeypatch.setenv("LOCAL_TTS_URL", "http://tts-local:8880/v1")
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        seen["json"] = json.loads(request.read())
+        return httpx.Response(200, content=b"ID3fake-mp3", headers={"content-type": "audio/mpeg"})
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            return await providers._local_tts(client, "Design a ledger.", "male")
+
+    audio = asyncio.run(go())
+    assert audio.data.startswith(b"ID3") and audio.ext == "mp3"
+    assert seen["url"] == "http://tts-local:8880/v1/audio/speech"
+    assert seen["json"]["voice"] == "am_michael" and seen["json"]["input"] == "Design a ledger."

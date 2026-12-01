@@ -121,3 +121,23 @@ web/src/components/inspector.tsx   ⓘ buttons, inspector sheet, trace waterfall
 web/src/pages/Voice.tsx     the voice interview agent
 tests/test_voice_api.py     18 tests: STT/TTS, guards, budget, redaction, traces
 ```
+
+## Self-hosted open-source models
+
+Two open-source models run as optional Docker services. Both speak OpenAI's audio API, so the app needs only one small adapter for each:
+
+| Role | Model | Server | Provider id |
+| --- | --- | --- | --- |
+| Speech-to-text | Whisper (faster-whisper, CTranslate2) | [Speaches](https://github.com/speaches-ai/speaches) `ghcr.io/speaches-ai/speaches:latest-cpu` | `local-whisper` |
+| Text-to-speech | Kokoro-82M | [Kokoro-FastAPI](https://github.com/remsky/Kokoro-FastAPI) `ghcr.io/remsky/kokoro-fastapi-cpu:latest` | `local-kokoro` |
+
+```powershell
+docker compose --profile local-voice up -d            # starts stt-local (:8001) and tts-local (:8880)
+curl -X POST http://127.0.0.1:8001/v1/models/Systran/faster-whisper-small   # download the Whisper model once
+```
+
+Settings in `.env` (see `.env.example`): `LOCAL_STT_URL`, `LOCAL_STT_MODEL`, `LOCAL_TTS_URL`, `LOCAL_TTS_MODEL`, `LOCAL_TTS_VOICE_FEMALE` / `_MALE` and `LOCAL_VOICE_TIMEOUT_S`. A provider shows as enabled once its URL is set. Both then appear in the **Vendors** menu and in **Compare vendors** at $0 per use; you pay for the machine instead.
+
+- **Bigger Whisper model:** set `LOCAL_STT_MODEL` to `Systran/faster-whisper-medium` or `deepdml/faster-whisper-large-v3-turbo-ct2`, download it with the same `curl`, and restart the app. Bigger models are more accurate but slower, especially on CPU.
+- **GPU machine:** use the `latest-cuda` / `kokoro-fastapi-gpu` images.
+- **Other servers:** any server that speaks the same OpenAI API (whisper.cpp server, vLLM, LocalAI) works by changing only the URL.

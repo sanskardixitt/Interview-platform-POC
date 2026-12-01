@@ -77,6 +77,7 @@ class STTProvider:
     key_env: str
     fn: TranscribeFn
     note: str = ""
+    timeout_s: float | None = None
 
     def enabled(self) -> bool:
         if self.key_env == "AWS":
@@ -201,6 +202,37 @@ async def _aws_transcribe(client: httpx.AsyncClient, wav: bytes, lang: str, keyt
     return " ".join(finals)
 
 
+# --- Self-hosted open-source STT ------------------------------------------------
+# Any server that speaks OpenAI's /v1/audio/transcriptions works: Speaches
+# (faster-whisper), whisper.cpp server, vLLM, ... Audio never leaves our machines.
+LOCAL_TIMEOUT_S = float(env("LOCAL_VOICE_TIMEOUT_S") or 180)
+
+
+def _local_url(name: str) -> str:
+    return env(name).rstrip("/")
+
+
+async def _local_stt(client: httpx.AsyncClient, wav: bytes, lang: str, keyterms: list[str]) -> str:
+    data = {
+        "model": env("LOCAL_STT_MODEL") or "Systran/faster-whisper-small",
+        "response_format": "json",
+        "temperature": "0",
+    }
+    if lang != "hinglish":
+        data["language"] = "en"
+    if keyterms:
+        # Whisper's equivalent of keyword boosting: a short context prompt (same terms as other vendors).
+        data["prompt"] = "Technical interview. Terms: " + ", ".join(keyterms[:30]) + "."
+    r = await client.post(
+        f"{_local_url('LOCAL_STT_URL')}/audio/transcriptions",
+        data=data,
+        files={"file": ("answer.wav", wav, "audio/wav")},
+        timeout=LOCAL_TIMEOUT_S,
+    )
+    _raise_for(r)
+    return r.json().get("text", "")
+
+
 STT_PROVIDERS: dict[str, STTProvider] = {p.id: p for p in [
     STTProvider("deepgram-nova3", "Deepgram", "Deepgram Nova-3", "nova-3", "DEEPGRAM_API_KEY", _deepgram,
                 note="Fastest in the vendor comparison; code-switch via language=multi."),
@@ -215,6 +247,11 @@ STT_PROVIDERS: dict[str, STTProvider] = {p.id: p for p in [
                 "ELEVENLABS_API_KEY", _scribe, note="Shares free credits with ElevenLabs TTS."),
     STTProvider("aws-transcribe", "AWS", "AWS Transcribe", "streaming en-IN", "AWS", _aws_transcribe,
                 note="Needs AWS keys and `pip install amazon-transcribe`."),
+    STTProvider("local-whisper", "Self-hosted", "Local Whisper (open source)",
+                (env("LOCAL_STT_MODEL") or "Systran/faster-whisper-small").split("/")[-1], "LOCAL_STT_URL", _local_stt,
+                note="faster-whisper in our own Docker container: no per-minute fee, audio never leaves the machine. "
+                     "CPU is slower than the cloud vendors.",
+                timeout_s=LOCAL_TIMEOUT_S),
 ]}
 
 
@@ -234,7 +271,7 @@ async def transcribe(p: STTProvider, wav: bytes, duration_s: float, lang: str, k
                  "keyterms": keyterms},
     ) as sp:
         try:
-            text = await asyncio.wait_for(p.fn(http_client(), wav, lang, keyterms), timeout=REQUEST_TIMEOUT_S)
+            text = await asyncio.wait_for(p.fn(http_client(), wav, lang, keyterms), timeout=p.timeout_s or REQUEST_TIMEOUT_S)
             result = STTResult(text.strip(), round((time.perf_counter() - start) * 1000), None)
             sp.response = {"transcript": result.text}
         except Exception as exc:  # noqa: BLE001 - any vendor failure is reported, not raised
@@ -268,6 +305,7 @@ class TTSProvider:
     key_env: str
     fn: SynthFn
     note: str = ""
+    timeout_s: float | None = None
 
     def enabled(self) -> bool:
         if self.key_env == "AWS":
@@ -378,6 +416,22 @@ def _polly(engine: str) -> SynthFn:
     return run
 
 
+# --- Self-hosted open-source TTS ------------------------------------------------
+# Any server that speaks OpenAI's /v1/audio/speech works: Kokoro-FastAPI, Speaches, ...
+async def _local_tts(client: httpx.AsyncClient, text: str, gender: str) -> Audio:
+    voice = env("LOCAL_TTS_VOICE_MALE" if gender == "male" else "LOCAL_TTS_VOICE_FEMALE") or (
+        "am_michael" if gender == "male" else "af_heart"
+    )
+    return await _stream_post(
+        client,
+        f"{_local_url('LOCAL_TTS_URL')}/audio/speech",
+        "mp3",
+        json={"model": env("LOCAL_TTS_MODEL") or "kokoro", "voice": voice, "input": text,
+              "response_format": "mp3", "speed": 1.0},
+        timeout=LOCAL_TIMEOUT_S,
+    )
+
+
 TTS_PROVIDERS: dict[str, TTSProvider] = {p.id: p for p in [
     TTSProvider("sarvam-bulbul-v3", "Sarvam", "Sarvam Bulbul v3", "bulbul:v3", "SARVAM_API_KEY",
                 _sarvam_tts("bulbul:v3"), note="Indian voices (Priya / Shubh). JSON + base64, so no streaming."),
@@ -397,6 +451,10 @@ TTS_PROVIDERS: dict[str, TTSProvider] = {p.id: p for p in [
                 note="Needs AWS keys and `pip install boto3`."),
     TTSProvider("aws-polly-generative", "AWS", "AWS Polly Generative", "generative", "AWS",
                 _polly("generative"), note="Needs AWS keys and `pip install boto3`."),
+    TTSProvider("local-kokoro", "Self-hosted", "Local Kokoro-82M (open source)", env("LOCAL_TTS_MODEL") or "kokoro",
+                "LOCAL_TTS_URL", _local_tts,
+                note="Kokoro in our own Docker container: no per-character fee, text never leaves the machine.",
+                timeout_s=LOCAL_TIMEOUT_S),
 ]}
 
 
@@ -414,7 +472,7 @@ async def synthesize(p: TTSProvider, text: str, gender: str) -> TTSResult:
         request={"provider": p.id, "model": p.model, "voice": gender, "chars": len(text), "text": text},
     ) as sp:
         try:
-            audio = await asyncio.wait_for(p.fn(http_client(), text, gender), timeout=REQUEST_TIMEOUT_S)
+            audio = await asyncio.wait_for(p.fn(http_client(), text, gender), timeout=p.timeout_s or REQUEST_TIMEOUT_S)
             result = TTSResult(audio, round((time.perf_counter() - start) * 1000), None)
             sp.response = {"audio": f"{audio.ext}, {len(audio.data) / 1024:.0f} KB", "ttfb_ms": audio.ttfb_ms}
         except Exception as exc:  # noqa: BLE001

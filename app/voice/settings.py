@@ -58,6 +58,7 @@ STT_USD_PER_MIN = {
     "sarvam-saaras-v3-roman": 0.49 / INR_PER_USD,
     "elevenlabs-scribe-v3": 0.22 / 60,
     "aws-transcribe": 0.010,
+    "local-whisper": 0.0,  # self-hosted: you pay for the machine, not per minute
 }
 
 TTS_USD_PER_1K_CHARS = {
@@ -69,6 +70,7 @@ TTS_USD_PER_1K_CHARS = {
     "cartesia-sonic-3.6": 0.045,
     "aws-polly-neural": 0.016,
     "aws-polly-generative": 0.030,
+    "local-kokoro": 0.0,  # self-hosted
 }
 
 VOICES = {

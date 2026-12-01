@@ -1158,8 +1158,171 @@ def d11():
     s.save("11-question-bank-design.excalidraw")
 
 
+# =====================================================================
+# 12 — Speech layer (STT + TTS) integration map (English · clean style)
+# =====================================================================
+def d12():
+    s = Scene('d12')
+    s.title("Speech layer (STT + TTS) — integration with Live Interview, Integrity & external services",
+            "One speech boundary, two faces: IN-PROCESS on the hot path (latency)  ·  EVENTS on the cold path "
+            "(decoupling)  ·  every vendor behind a port")
+    s.legend(1300, 112, [('purple', 'agent / turn-taking'), ('yellow', 'interview logic'),
+                         ('blue', 'speech / data'), ('red', 'integrity / guards'),
+                         ('teal', 'infra / bus'), ('grey', 'platform')])
+
+    s.text(60, 150, "CLIENT", size=13, color=MUTED)
+    s.text(330, 150, "EDGE", size=13, color=MUTED)
+
+    # ---- client + edge ----
+    cand = s.box(60, 175, 230, 110, "Candidate browser\nmic · cam · screen\nIntegrity JS SDK\n(focus · paste · tabs)",
+                 'blue', size=13)
+    sfu = s.box(330, 175, 230, 90, "LiveKit SFU\nWebRTC audio / video\n+ data channel", 'teal', size=13)
+    gw = s.box(330, 345, 230, 100, "API Gateway / BFF\nauth · expiring links\nbatch /transcribe\n(POC path + fallback)",
+               'grey', size=13)
+    rev = s.box(60, 480, 230, 80, "Recruiter / reviewer UI\nreplay · evidence\nreview queue", 'green', size=13)
+    s.arrow([(cand.r, 220), (sfu.l, 220)], start_head='arrow')
+    s.arrow([(cand.cx, cand.b), (cand.cx, 395), (gw.l, 395)])
+    s.text(70, 300, "HTTPS: SDK events,\ntype-instead mode", size=11, color=MUTED)
+    s.arrow([(rev.r, 520), (395, 520), (395, gw.b)], start_head='arrow')
+
+    # ---- HOT PATH panel ----
+    s.panel(600, 140, 1010, 400, "HOT PATH — LiveKit Agent Worker pod  (one process · same region · p95 voice-to-voice < 1.5 s)",
+            'purple', hsize=15)
+    y1, y2, y3 = 180, 335, 455
+    ing = s.box(630, y1, 200, 90, "Audio ingress\nnoise suppress · VAD\n16 kHz resample", 'grey', size=13)
+    stt = s.box(860, y1, 220, 90, "STT orchestrator\nstreaming · keyterms\npartials + finals", 'blue', size=13)
+    turn = s.box(1110, y1, 200, 90, "Turn detector\nsemantic end-of-turn\nthink-time 0.8–1.5 s", 'purple', size=13)
+    brain = s.box(1340, y1, 230, 90, "LIVE INTERVIEW MODULE\nstate machine · policy\nLLM phrasing (stream)",
+                  'yellow', size=13)
+    s.arrow([(sfu.r, 220), (ing.l, 220)])
+    for a, b in [(ing, stt), (stt, turn), (turn, brain)]:
+        s.right(a, b, y=225)
+
+    feat = s.box(630, y2, 200, 90, "Audio features tap\nspeaker embedding\noverlap · latency", 'red', size=13)
+    grd = s.box(860, y2, 180, 90, "Guards\nconsent · budget\nPII redact · limits", 'red', size=13)
+    tts = s.box(1340, y2, 230, 90, "TTS orchestrator\nsentence streaming\ncache · barge-in stop", 'blue', size=13)
+    s.arrow([(ing.cx, ing.b), (ing.cx, feat.t)])
+    s.arrow([(brain.cx, brain.b), (brain.cx, tts.t)], label="say", lpos=(brain.cx + 22, 302))
+    # audio out back to SFU (channel between rows)
+    s.arrow([(1370, tts.t), (1370, 303), (445, 303), (445, sfu.b)], color='#0c8599')
+    s.text(455, 278, "audio out (streamed)", size=11, color='#0c8599')
+    # barge-in
+    s.arrow([(1290, turn.b), (1290, 380), (tts.l, 380)], color='#e03131', dashed=True)
+    s.text(1120, 345, "barge-in:\nstop TTS +\ncancel LLM", size=11, color='#e03131')
+
+    rtr = s.box(860, y3, 710, 60, "PROVIDER ROUTER  ·  STTPort / TTSPort adapters\n"
+                                  "health-scored failover · region pin · per-tenant vendor · cost meter",
+                'teal', size=13)
+    s.arrow([(1060, stt.b), (1060, rtr.t)], start_head='arrow')
+    s.arrow([(1500, tts.b), (1500, rtr.t)], start_head='arrow')
+
+    # ---- external vendors ----
+    s.panel(1635, 140, 355, 420, "EXTERNAL — BUY (behind ports)", 'grey', hsize=15)
+    llm = s.box(1650, 180, 325, 80, "LLM gateway\nClaude Haiku / Sonnet 5.5\n(real-time phrasing)", 'pink', size=13)
+    vs = s.box(1650, 280, 325, 80, "Live STT\nDeepgram Nova-3 (primary)\nSarvam Saaras (Hinglish)", 'blue', size=13)
+    vt = s.box(1650, 375, 325, 80, "TTS\nElevenLabs Flash (primary)\nSarvam Bulbul · Cartesia", 'blue', size=13)
+    vl = s.box(1650, 470, 325, 80, "Self-hosted GPU pool\nWhisper / Nemotron ASR\nKokoro TTS (OpenAI API)",
+               'grey', size=13, dashed=True)
+    s.arrow([(brain.r, 220), (llm.l, 220)], start_head='arrow')
+    s.line([(rtr.r, 485), (1618, 485)])
+    s.line([(1618, vs.cy), (1618, vl.cy)])
+    for v in (vs, vt, vl):
+        s.arrow([(1618, v.cy), (v.l, v.cy)])
+
+    # ---- event bus ----
+    bus = s.box(330, 600, 1660, 56, "EVENT BUS  ·  Redis Streams (PoC) → Redpanda / Kafka (scale)  ·  "
+                                    "versioned schemas · interview_id + ts on every event", 'teal', size=14)
+    s.arrow([(feat.cx, feat.b), (feat.cx, bus.t)])
+    s.text(740, 560, "audio.features", size=11, color=MUTED)
+    s.arrow([(1100, rtr.b), (1100, bus.t)])
+    s.text(1110, 560, "transcript.final · tts.spoken · usage · vendor.health", size=11, color=MUTED)
+    s.arrow([(445, gw.b), (445, bus.t)])
+    s.text(455, 560, "SDK events", size=11, color=MUTED)
+    # integrity nudge back into the live interview
+    s.arrow([(1592, bus.t), (1592, 250), (brain.r, 250)], color='#e03131', dashed=True)
+    s.text(1470, 578, "integrity.nudge", size=11, color='#e03131')
+
+    # ---- COLD PATH ----
+    s.panel(310, 680, 1700, 290, "COLD PATH — async services (seconds to minutes) · consume events · never block the hot path",
+            'grey', hsize=15)
+    cons = [("INTEGRITY SERVICE\nSentinel: live rules (< 2 s)\nsecond voice · voice-match baseline\n"
+             "response latency · reading prosody", 'red'),
+            ("EVALUATION SERVICE\npost-call re-transcribe + diarize\nevidence-linked judging (Opus)\n"
+             "quote + timestamp, or no score", 'purple'),
+            ("RECORDING & REPLAY\nLiveKit track egress → S3\nsynced timeline: audio ·\ntranscript · integrity markers", 'blue'),
+            ("COST LEDGER\nSTT sec · TTS chars · tokens\natomic budget reservation\nper-tenant metering", 'yellow'),
+            ("OBSERVABILITY\nOTel trace per stage\nSTT final · LLM TTFT · TTS TTFB\nvendor errors + failover rate", 'grey')]
+    below = [("BUY: synthetic-voice / deepfake\nPindrop · Reality Defender", 'red', True),
+             ("BUY: post-call STT + diarization\nAssemblyAI U-3.5 · Sarvam batch", 'blue', True),
+             ("S3 (region-pinned)\naudio tracks · TTL delete", 'blue', False),
+             ("Postgres\nvoice_events · ledger · transcripts", 'grey', False),
+             ("Grafana · Langfuse · Sentry\nalerts on p95 + failover", 'grey', False)]
+    cb = []
+    for i, ((lab, col), (blab, bcol, dash)) in enumerate(zip(cons, below)):
+        x = 330 + i * 336
+        b = s.box(x, 725, 316, 110, lab, col, size=13)
+        u = s.box(x, 870, 316, 70, blab, bcol, size=13, dashed=dash)
+        s.arrow([(b.cx, bus.b), (b.cx, b.t)])
+        s.arrow([(b.cx, b.b), (u.cx, u.t)], start_head='arrow')
+        cb.append(b)
+    s.arrow([(cb[0].l, 780), (175, 780), (175, rev.b)], color='#e03131')
+    s.text(185, 790, "flags + evidence\n→ human review", size=11, color='#e03131')
+
+    # ---- notes ----
+    s.note(60, 1010, 630, 200, "Event contracts — speech.* (versioned)",
+           "speech.transcript.final → Live Interview · Integrity · Evaluation\n"
+           "speech.tts.spoken → what the candidate actually heard (cut on barge-in)\n"
+           "speech.audio.features → Integrity: voice embedding, overlap, latency\n"
+           "speech.usage → Cost ledger (STT sec · TTS chars · vendor)\n"
+           "speech.vendor.health → Router scoring · Observability alerts\n"
+           "integrity.nudge → Live Interview: ask a probe, never auto-reject\n"
+           "Partials go over the LiveKit data channel (captions), not the bus.", 'teal')
+    s.note(710, 1010, 630, 200, "Where should STT/TTS live? — options evaluated",
+           "A ✓ Module inside the agent worker + events out\n"
+           "    0 extra hops · LiveKit STT/TTS plugins · scale = add workers\n"
+           "B   Separate Speech microservice (gRPC bidi stream)\n"
+           "    +1 hop on every audio frame (est. 20–60 ms) · one more failure point\n"
+           "    → worth it only when 3+ products share one speech platform\n"
+           "C   Managed voice platform (Retell / Vapi): fast to ship, but no\n"
+           "    raw-audio tap → weak integrity · per-minute markup · lock-in\n"
+           "D   Speech-to-speech (Realtime / Gemini Live): lowest latency,\n"
+           "    weak transcript + audit trail → poor evidence for evaluation", 'purple')
+    s.note(1360, 1010, 630, 200, "Failure modes → fallback (interview never stalls)",
+           "• STT down → router fails over mid-session (Deepgram → Sarvam → self-host)\n"
+           "• TTS down → next vendor; question text is always on screen\n"
+           "• Worker crash → state in Redis, new worker resumes in < 10 s\n"
+           "• Bus slow → hot path never waits (outbox, fire-and-forget)\n"
+           "• Mic / WebRTC fails → chat mode via gateway, same brain\n"
+           "• Budget reached → finish the turn, then text-only\n"
+           "• Every failover is an event and shows in the report", 'yellow')
+    s.note(60, 1235, 955, 160, "Privacy & fairness guardrails",
+           "• Consent before the mic turns on; the lobby names the STT / TTS vendors\n"
+           "• Region pinning per tenant (India / DPDP) + vendor allow-list enforced in the router\n"
+           "• Voice embedding is used for identity only and deleted on a schedule\n"
+           "• No emotion recognition (EU AI Act Art. 5) · integrity flag ≠ reject: human review + appeal\n"
+           "• STT boost words exclude the answer's signal terms (STT must not 'hear' evidence)\n"
+           "• Score from the post-call transcript, so voice and chat candidates stay comparable", 'red')
+    s.note(1035, 1235, 955, 160, "From today's POC to the target",
+           "Today (this repo): batch HTTP — POST /exam/{id}/speech + /transcribe, TTS cache, cost ledger,\n"
+           "  adapters: Deepgram · Sarvam · AssemblyAI · ElevenLabs · Smallest · local Whisper / Kokoro\n"
+           "Step 1: wrap the same adapters as LiveKit STT/TTS plugins (streaming, same ports)\n"
+           "Step 2: publish speech.* events; Integrity consumes transcript.final + features first\n"
+           "Step 3: post-call re-transcribe → Evaluation; replay timeline with integrity markers\n"
+           "Keep batch HTTP as the fallback path — it already has the guards and tests.", 'blue')
+
+    s.text(60, 1425, "Key idea: speech is not a microservice on the hot path — it is a module in the agent worker that "
+                     "PUBLISHES events. Integrity, Evaluation, Replay and Billing are the microservices.", size=15)
+
+    for el in s.els:
+        el['roughness'] = 0
+        if el['type'] == 'text':
+            el['fontFamily'] = 2
+
+    s.save("12-speech-layer-integration.excalidraw")
+
+
 if __name__ == '__main__':
-    for f in (d01, d02, d03, d04, d05, d06, d07, d08, d09, d10, d11):
+    for f in (d01, d02, d03, d04, d05, d06, d07, d08, d09, d10, d11, d12):
         f()
     if WARN:
         print("\nWARNINGS:")
